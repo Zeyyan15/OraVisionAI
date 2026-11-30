@@ -35,6 +35,7 @@ export interface DentistProfile {
 }
 
 export interface DentistProfileUpdate {
+  license_number?: string;
   specialization?: string;
   clinic_name?: string | null;
   clinic_address?: string | null;

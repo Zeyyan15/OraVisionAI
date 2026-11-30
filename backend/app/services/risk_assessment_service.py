@@ -101,7 +101,7 @@ class RiskAssessmentService:
     ) -> Tuple[str, List[Dict[str, Any]], str, str]:
         """
         Executes the hierarchical Clinical Context Engine waterfall:
-        1. Tier 1 -> critical: Primary AI classification == 'Oral Cancer' (OC)
+        1. Tier 1 -> critical: Primary AI classification == 'Oral Cancer' (OC) or 'Mouth Cancer' (MC)
         2. Tier 2 -> high: Primary AI classification == 'Oral Lichen Planus' (OLP) OR multiple current documented exposures
         3. Tier 3 -> moderate: Primary AI classification in ('Gum Disease', 'Oral Thrush') OR single established exposure
         4. Tier 4 -> moderate: Age >= 50 AND qualifying oral finding present AND no higher-priority Tier 1-3 condition met
@@ -191,12 +191,13 @@ class RiskAssessmentService:
         # Waterfall Evaluation
         # =========================================================================
 
-        # Tier 1: Warning Signs Taking Priority (Primary AI classification == 'Oral Cancer')
-        if predicted_class in ("Oral Cancer", "OC"):
+        # Tier 1: Warning Signs Taking Priority (Primary AI classification is a cancer class)
+        if predicted_class in ("Oral Cancer", "OC", "Mouth Cancer", "MC"):
             risk_level = "critical"
-            decision_note = "Primary AI classification flagged an Oral Cancer visual class requiring prompt professional evaluation."
+            cancer_class = "Mouth Cancer" if predicted_class in ("Mouth Cancer", "MC") else "Oral Cancer"
+            decision_note = f"Primary AI classification flagged the {cancer_class} visual class requiring prompt professional evaluation."
             summary = (
-                "The AI screening model flagged an Oral Cancer visual class. "
+                f"The AI screening model flagged the {cancer_class} visual class. "
                 "Prompt professional dental evaluation is recommended."
             )
             recommended_action = (

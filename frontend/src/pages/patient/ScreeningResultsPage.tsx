@@ -4,6 +4,7 @@
  * Full multi-modal clinical dashboard presenting:
  * - Diagnostic Disclaimer Notice (Academic FYP Framing)
  * - Primary AI Model Finding (Model Confidence / Class Score)
+ * - Precautions for the leading finding (no medicines or doses)
  * - 7-Class Probability Distribution Chart
  * - YOLO Lesion Detector Spatial Localization
  * - Explainable AI (XAI) Feature Attributions (Target: block6a_expand_conv)
@@ -21,6 +22,7 @@ import { XaiSection } from '../../components/screening/XaiSection';
 import { ClinicalRiskCard } from '../../components/screening/ClinicalRiskCard';
 import { DentistReviewCard } from '../../components/screening/DentistReviewCard';
 import { ReportActionCard } from '../../components/screening/ReportActionCard';
+import { PrecautionsCard } from '../../components/screening/PrecautionsCard';
 import { LoadingSkeleton } from '../../components/feedback/LoadingSkeleton';
 import { getArtifactSignedUrl } from '../../api/screeningEndpoints';
 import { ErrorState } from '../../components/feedback/ErrorState';
@@ -176,7 +178,8 @@ export const ScreeningResultsPage: React.FC = () => {
       </section>}
       <div className='flex items-start gap-3 rounded-xl border border-amber-200/60 bg-amber-50/60 px-5 py-4'><ShieldCheck className='mt-0.5 h-5 w-5 shrink-0 text-amber-700' /><p className='text-sm leading-relaxed text-slate-600'><strong className='font-semibold text-slate-800'>Screening, not a diagnosis.</strong> These AI findings support preliminary screening. A dentist must examine you to confirm a diagnosis and recommend treatment.</p></div>
 
-      <nav aria-label='Results sections' className='flex gap-6 overflow-x-auto border-b border-slate-200 text-sm font-medium text-slate-500'><a href='#findings' className='results-section-link'>01 <span>Findings</span></a><a href='#explanations' className='results-section-link'>02 <span>Visual explanation</span></a><a href='#next-steps' className='results-section-link'>03 <span>Next steps</span></a></nav>
+      <nav aria-label='Results sections' className='flex gap-6 overflow-x-auto border-b border-slate-200 text-sm font-medium text-slate-500'>{isCompleted && primaryPred && <a href='#precautions' className='results-section-link'>01 <span>Precautions</span></a>}<a href='#findings' className='results-section-link'>02 <span>Findings</span></a><a href='#explanations' className='results-section-link'>03 <span>Visual explanation</span></a><a href='#next-steps' className='results-section-link'>04 <span>Next steps</span></a></nav>
+      {isCompleted && primaryPred && <div id='precautions' className='results-anchor'><PrecautionsCard condition={primaryPred.predicted_class} /></div>}
       <section id='findings' className='results-anchor grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]'>
         <YoloOverlayViewer imageSrc={imageUrl} detections={screening.yolo_detections || []} fileName={primaryImage?.file_name} imageWidth={primaryImage?.image_width} imageHeight={primaryImage?.image_height} />
         {primaryPred && <ProbabilityDistributionChart probabilities={primaryPred.probabilities || []} predictedCode={topCode} confidence={primaryPred.confidence} />}

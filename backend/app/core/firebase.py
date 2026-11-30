@@ -76,5 +76,9 @@ def verify_firebase_id_token(token: str) -> Dict[str, Any]:
     if app is None:
         raise RuntimeError("Firebase Admin SDK is not configured on this server.")
 
-    decoded_token = auth.verify_id_token(token, app=app, check_revoked=False)
+    # Allow a small difference between the server clock and Firebase's clock.
+    # Signature, issuer, audience, and expiry verification still run in the SDK.
+    decoded_token = auth.verify_id_token(
+        token, app=app, check_revoked=False, clock_skew_seconds=30
+    )
     return decoded_token

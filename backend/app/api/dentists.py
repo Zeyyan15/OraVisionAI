@@ -5,9 +5,10 @@ Provides endpoints for dentist professional profiles and credential verification
 Restricted exclusively to authenticated users in the dentist role.
 """
 
+import asyncio
 import uuid
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_current_active_user, require_dentist, require_patient
@@ -37,7 +38,17 @@ from app.schemas.dentist_case import (
     DentistPatientCaseItem,
     DentistPatientCaseListResponse,
 )
+from app.core.security import enforce_rate_limit
+from app.schemas.dentist import DentistVerificationBase
 from app.services.appointment_service import AppointmentService
+from app.services.credential_document import (
+    MAX_DOCUMENT_BYTES,
+    STORAGE_PREFIX,
+    clean_file_name,
+    document_response,
+    validate_document,
+)
+from app.services.storage_service import StorageService
 from app.services.dentist_assessment_service import DentistAssessmentService
 from app.services.dentist_availability_service import DentistAvailabilityService
 from app.services.dentist_service import DentistService
@@ -99,12 +110,15 @@ async def update_my_dentist_profile(
     db: AsyncSession = Depends(get_db),
 ) -> DentistResponse:
     dentist = await DentistService.get_or_create_dentist(db, current_user)
-    updated_dentist = await DentistService.update_dentist_profile(
-        db=db,
-        dentist=dentist,
-        update_data=update_data,
-        user=current_user,
-    )
+    try:
+        updated_dentist = await DentistService.update_dentist_profile(
+            db=db,
+            dentist=dentist,
+            update_data=update_data,
+            user=current_user,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
     return _build_dentist_response(current_user, updated_dentist)
 
 
@@ -146,6 +160,73 @@ async def submit_my_verification(
             status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
         )
+
+
+@router.post(
+    "/me/verification/document",
+    response_model=DentistVerificationResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Submit verification with an attached PDF or Word document",
+)
+async def upload_my_verification_document(
+    request: Request,
+    document_type: str = Form(..., min_length=1, max_length=100),
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_dentist),
+    db: AsyncSession = Depends(get_db),
+) -> DentistVerificationResponse:
+    await enforce_rate_limit(request, scope="image_upload", user_id=current_user.id)
+    data = await file.read(MAX_DOCUMENT_BYTES + 1)
+    file_name = clean_file_name(file.filename or "")
+    try:
+        extension, content_type = validate_document(file_name, data)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+    dentist = await DentistService.get_or_create_dentist(db, current_user)
+    latest = await DentistService.get_latest_verification(db, dentist.id)
+    if latest is not None and latest.status == "pending":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An active verification submission is already pending administrator review.",
+        )
+
+    try:
+        path = await asyncio.to_thread(
+            StorageService.upload_credential_document, data, dentist.id, extension, content_type
+        )
+    except RuntimeError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The document could not be uploaded. Please try again.",
+        )
+
+    try:
+        # Built directly: the public schema accepts web links only, never storage references.
+        submission = DentistVerificationBase(
+            document_type=document_type.strip(),
+            document_url=f"{STORAGE_PREFIX}{path}",
+            file_name=file_name,
+            file_size_bytes=len(data),
+        )
+        return await DentistService.submit_verification(db=db, dentist=dentist, create_data=submission)
+    except Exception as exc:
+        await asyncio.to_thread(StorageService.delete_storage_object, path)
+        if isinstance(exc, ValueError):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+        raise
+
+
+@router.get("/me/verification/document", summary="Download my latest attached verification document")
+async def download_my_verification_document(
+    current_user: User = Depends(require_dentist),
+    db: AsyncSession = Depends(get_db),
+):
+    dentist = await DentistService.get_or_create_dentist(db, current_user)
+    verification = await DentistService.get_latest_verification(db, dentist.id)
+    if verification is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No verification record found.")
+    return await asyncio.to_thread(document_response, verification)
 
 
 # =============================================================================

@@ -8,6 +8,7 @@ All secrets remain external to source code.
 from functools import lru_cache
 from typing import List
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -85,6 +86,15 @@ class Settings(BaseSettings):
     # --- Risk Assessment & Clinical Context Engine -----------------------------
 
     risk_engine_version: str = "v1.0"
+
+    # --- AI Summaries (language models, tried in this order) -------------------
+
+    groq_api_key: SecretStr = SecretStr("")
+    mistral_api_key: SecretStr = SecretStr("")
+    llm_groq_model: str = "openai/gpt-oss-120b"
+    llm_mistral_model: str = "mistral-small-latest"
+    llm_groq_backup_model: str = "openai/gpt-oss-20b"  # empty to disable
+    llm_timeout_seconds: float = 60.0
 
     # --- Stream ---------------------------------------------------------------
 

@@ -1,0 +1,101 @@
+{
+  "source": "Patient-safe precautions derived from oral_disease_knowledge.json. Contains no medicines, supplements or doses.",
+  "review_status": "unreviewed",
+  "general": [
+    "This is a screening result, not a diagnosis. A qualified dentist or doctor needs to examine you.",
+    "Get professional advice before starting any treatment, and do not treat yourself based on this result.",
+    "Do not delay seeing a professional because of what this app says.",
+    "For an emergency or serious symptoms, call your local emergency services straight away."
+  ],
+  "conditions": {
+    "CaS": {
+      "urgent": null,
+      "precautions": [
+        "Avoid spicy, acidic or rough foods while your mouth heals."
+      ],
+      "see_a_dentist": [
+        "An ulcer lasts longer than 3 weeks.",
+        "An ulcer is unusually large (more than 1 cm).",
+        "You have severe pain that does not ease."
+      ],
+      "emergency": []
+    },
+    "CoS": {
+      "urgent": null,
+      "precautions": [
+        "Cold sores are highly contagious from the first tingle until fully healed. Take care not to pass it on during that time.",
+        "Protect your lips from the sun with an SPF 30 or higher lip balm.",
+        "Petroleum jelly can help stop the area from cracking."
+      ],
+      "see_a_dentist": [],
+      "emergency": []
+    },
+    "Gum": {
+      "urgent": null,
+      "precautions": [
+        "Choose soft foods, such as yogurt, smoothies or mashed potatoes.",
+        "Stay hydrated with cool drinks.",
+        "Keep cleaning your teeth gently with a soft toothbrush."
+      ],
+      "see_a_dentist": [],
+      "emergency": [
+        "You have difficulty swallowing.",
+        "You show signs of dehydration.",
+        "You have a high fever, above 101°F (38.3°C)."
+      ]
+    },
+    "MC": {
+      "urgent": "This result needs an urgent in-person examination by a specialist. Arrange it now and do not wait.",
+      "precautions": [
+        "Stop all tobacco use immediately.",
+        "Stop drinking alcohol completely."
+      ],
+      "see_a_dentist": [],
+      "emergency": [
+        "You have difficulty breathing.",
+        "You have severe bleeding.",
+        "You cannot swallow."
+      ]
+    },
+    "OC": {
+      "urgent": "This result needs urgent referral to a head and neck specialist. Arrange it now, and be seen within 7 to 14 days at the latest.",
+      "precautions": [
+        "Stop all tobacco use completely.",
+        "Stop drinking alcohol."
+      ],
+      "see_a_dentist": [],
+      "emergency": []
+    },
+    "OLP": {
+      "urgent": null,
+      "precautions": [
+        "Avoid trigger foods, such as spicy or acidic foods and cinnamon.",
+        "Use a toothpaste without sodium lauryl sulfate (SLS-free).",
+        "Find ways to manage stress.",
+        "If you smoke, stop.",
+        "This is a long-term condition. Keep check-ups every 3 to 6 months so any change is noticed early."
+      ],
+      "see_a_dentist": [
+        "You have severe pain despite treatment.",
+        "An ulcer has not healed after 2 weeks.",
+        "You notice a patch or sore changing. A small number of cases can become cancerous."
+      ],
+      "emergency": []
+    },
+    "OT": {
+      "urgent": null,
+      "precautions": [
+        "Keep up good mouth and tooth cleaning.",
+        "If you wear dentures, remove and clean them thoroughly, and leave them out at night.",
+        "If you use a steroid inhaler, rinse your mouth after each use.",
+        "Cut down on sugar.",
+        "If you have diabetes, work with your doctor to keep your blood sugar well controlled.",
+        "If you smoke, stop."
+      ],
+      "see_a_dentist": [
+        "It has not improved after 7 to 10 days."
+      ],
+      "emergency": []
+    }
+  }
+}

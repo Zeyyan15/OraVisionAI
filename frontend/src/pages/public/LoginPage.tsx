@@ -5,7 +5,6 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { Input } from '../../components/ui/Input';
@@ -65,14 +64,13 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <AuthLayout mode="login">
+    <AuthLayout>
           <div className="auth-form-heading">
-            <span className="auth-heading-icon"><LockKeyhole size={22} strokeWidth={1.5} /></span>
-            <h1>Your care. Your space.</h1>
-            <p>Welcome back. Sign in to continue your oral health journey.</p>
+            <h1>Sign in</h1>
+            <p>Welcome back! Please sign in to continue.</p>
           </div>
           {errorMessage && (
-            <Alert variant="danger" className="mb-4" onClose={() => setErrorMessage(null)}>
+            <Alert variant="danger" className="auth-alert" onClose={() => setErrorMessage(null)}>
               {errorMessage}
             </Alert>
           )}
@@ -100,20 +98,16 @@ export const LoginPage: React.FC = () => {
 
             <Button
               type="submit"
-              className="w-full"
-              size="lg"
+              className="auth-submit"
               loading={loading}
-              rightIcon={ArrowRight}
             >
-              {loading ? 'Signing you in...' : 'Sign in to your account'}
+              {loading ? 'Signing you in...' : 'Sign in'}
             </Button>
           </form>
 
           <div className="auth-switch-account">
-            <span>New to OraVisionAI?</span>
-            <Link to="/register">Create your account <ArrowRight size={14} /></Link>
+            Don't have an account? <Link to="/register">Sign up</Link>
           </div>
-          <div className="auth-purpose-note"><span /> For patients, practitioners, and the people who care.</div>
     </AuthLayout>
   );
 };

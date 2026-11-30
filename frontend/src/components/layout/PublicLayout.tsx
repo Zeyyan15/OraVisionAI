@@ -11,7 +11,17 @@ export const PublicLayout: React.FC = () => {
   const { pathname } = useLocation();
   const isLanding = pathname === '/';
   const isAuth = ['/login', '/register'].includes(pathname);
-  const isBranded = isLanding || isAuth;
+  const isBranded = isLanding;
+
+  // Sign in and sign up fill the whole screen, without the site header and footer.
+  if (isAuth) {
+    return (
+      <main>
+        <Outlet />
+      </main>
+    );
+  }
+
   return (
     <div className={`min-h-screen flex flex-col ${isBranded ? 'bg-[#fcfdfb]' : 'bg-slate-50'}`}>
       <header className={`border-b ${isBranded ? 'sticky top-0 z-30 border-[#dce8e3] bg-[#fcfdfb]/95 backdrop-blur-md' : 'border-slate-200 bg-white'}`}>

@@ -16,6 +16,7 @@ import {
   Stethoscope,
   UserCheck,
   MessageSquare,
+  BookOpen,
 } from 'lucide-react';
 import { UserRole } from '../../types/domain';
 
@@ -47,6 +48,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ role, isOpen = true }) => {
   const dentistNav: NavItem[] = [
     { name: 'Clinical Workspace', href: '/dentist/dashboard', icon: Stethoscope },
     { name: 'Appointments & Cases', href: '/dentist/appointments', icon: Calendar },
+    { name: 'Clinical Reference', href: '/dentist/reference', icon: BookOpen },
     { name: 'My Profile', href: '/dentist/profile', icon: Users },
     { name: 'Messages', href: '/dentist/messages', icon: MessageSquare },
   ];

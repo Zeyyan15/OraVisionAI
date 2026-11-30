@@ -242,6 +242,25 @@ class StorageService:
         return storage_path
 
     @staticmethod
+    def upload_credential_document(file_bytes: bytes, dentist_id: uuid.UUID, extension: str, content_type: str) -> str:
+        """
+        Uploads a dentist's verification document to the private bucket.
+        Returns the storage path. Fails rather than pretending when storage is unavailable.
+        """
+        if not _is_supabase_configured():
+            raise RuntimeError("Document storage is not configured.")
+        storage_path = f"verification/{dentist_id}/{uuid.uuid4().hex}.{extension}"
+        StorageService._upload_to_supabase(storage_path, file_bytes, content_type)
+        return storage_path
+
+    @staticmethod
+    def download_document(storage_path: str) -> bytes:
+        """Download a stored document. Never substitutes placeholder content."""
+        if not _is_supabase_configured():
+            raise RuntimeError("Document storage is not configured.")
+        return StorageService._download_from_supabase(storage_path)
+
+    @staticmethod
     def download_screening_image(storage_path: str) -> bytes:
         """Download raw image bytes from Supabase Storage."""
         if _is_supabase_configured():

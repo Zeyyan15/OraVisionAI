@@ -7,6 +7,7 @@
  * - Multi-Modal Visual Inspection: Untouched Clinical Photo & YOLO Lesion Localization
  * - Multi-Modal AI Diagnostic Findings (Class Scores, 7-Class Distribution, XAI, Urgency Tier)
  * - Professional Assessment Form (Observations, Diagnosis, Recommendations, Referrals)
+ * - Complete Clinical Reference for all seven conditions
  * - Assessment Finalization & Locking with Strict Conflict Handling
  * - Clinical Report (PDF) Compilation & Streaming Download
  */
@@ -15,6 +16,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDentistAssessment } from '../../hooks/useDentistAssessment';
 import { DentistAssessmentForm } from '../../components/dentist/DentistAssessmentForm';
+import { ClinicalReference } from '../../components/dentist/ClinicalReference';
 import { ProbabilityDistributionChart } from '../../components/screening/ProbabilityDistributionChart';
 import { YoloOverlayViewer } from '../../components/screening/YoloOverlayViewer';
 import { ClinicalRiskCard } from '../../components/screening/ClinicalRiskCard';
@@ -741,6 +743,12 @@ export const DentistScreeningReviewPage: React.FC = () => {
           />
         </div>
       </div>
+
+      <ClinicalReference
+        key={screeningId}
+        predicted={reviewPackage.primary_prediction?.predicted_class}
+        probabilities={reviewPackage.primary_prediction?.probabilities}
+      />
 
       {/* Lightbox / High-Resolution Image Preview Modal */}
       {previewImage && (

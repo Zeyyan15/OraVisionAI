@@ -9,7 +9,7 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus, ArrowRight, Stethoscope, User as UserIcon, Check, Circle, ShieldCheck } from 'lucide-react';
+import { Stethoscope, User as UserIcon, Check, Circle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { Input } from '../../components/ui/Input';
@@ -99,39 +99,37 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <AuthLayout mode="register">
-          <div className="auth-form-heading auth-register-heading">
-            <span className="auth-heading-icon"><UserPlus size={22} strokeWidth={1.5} /></span>
-            <h1>A clearer picture starts here.</h1>
-            <p>Create your account. Take the next step toward better oral care.</p>
+    <AuthLayout>
+          <div className="auth-form-heading">
+            <h1>Create your account</h1>
+            <p>Please fill in your details to get started.</p>
           </div>
           {errorMessage && (
-            <Alert variant="danger" className="mb-4" onClose={() => setErrorMessage(null)}>
+            <Alert variant="danger" className="auth-alert" onClose={() => setErrorMessage(null)}>
               {errorMessage}
             </Alert>
           )}
 
           <form onSubmit={handleSubmit} className="auth-form auth-register-form" aria-busy={loading}>
           <fieldset className="auth-role-fieldset" disabled={loading}>
-            <legend>I'm joining as a</legend>
+            <legend className="sr-only">I'm joining as a</legend>
             <div className="auth-role-options">
               {(['patient', 'dentist'] as const).map((option) => {
                 const Icon = option === 'patient' ? UserIcon : Stethoscope;
                 return (
                   <label key={option} className={`auth-role-option${role === option ? ' is-selected' : ''}`}>
                     <input type="radio" name="account-type" value={option} checked={role === option} onChange={() => setRole(option)} />
-                    <Icon size={20} strokeWidth={1.5} />
-                    <span><strong>{option === 'patient' ? 'Patient' : 'Dentist'}</strong><small>{option === 'patient' ? 'My oral health' : 'Care for patients'}</small></span>
-                    <span className="auth-role-check">{role === option && <Check size={10} strokeWidth={3} />}</span>
+                    <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{option === 'patient' ? 'Patient' : 'Dentist'}</span>
                   </label>
                 );
               })}
             </div>
             {role === 'dentist' && (
-              <p className="auth-verification-note"><ShieldCheck size={16} /> Practitioner accounts require license verification before consultation features are enabled.</p>
+              <p className="auth-verification-note"><ShieldCheck size={14} /> License verification is required before consultations are enabled.</p>
             )}
           </fieldset>
-            <div className="auth-name-fields">
+            <div className="auth-field-row">
               <Input
                 label="First Name"
                 required
@@ -163,12 +161,13 @@ export const RegisterPage: React.FC = () => {
               disabled={loading}
             />
 
+            <div className="auth-field-row">
             <PasswordInput
               label="Password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder="••••••••"
               autoComplete="new-password"
               disabled={loading}
               toggleAriaLabel={{
@@ -176,40 +175,6 @@ export const RegisterPage: React.FC = () => {
                 hide: 'Hide password',
               }}
             />
-
-            {/* Password Requirements Live Feedback */}
-            <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-200/80 space-y-1.5" aria-live="polite">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                  Password Requirements
-                </span>
-                {isPasswordValid && (
-                  <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
-                    <Check className="h-3 w-3" />
-                    All requirements met
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
-                {passwordRequirements.map((req) => (
-                  <div
-                    key={req.id}
-                    className={`flex items-center gap-1.5 text-xs transition-colors duration-150 ${
-                      req.met
-                        ? 'text-emerald-700 font-medium'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    {req.met ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <Circle className="h-2 w-2 text-slate-300 fill-slate-300 shrink-0 ml-0.5 mr-1" aria-hidden="true" />
-                    )}
-                    <span>{req.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
 
             <PasswordInput
               label="Confirm Password"
@@ -236,21 +201,32 @@ export const RegisterPage: React.FC = () => {
                 hide: 'Hide confirm password',
               }}
             />
+            </div>
+
+            {/* Password Requirements Live Feedback */}
+            <div aria-live="polite">
+              <ul className="auth-requirements" aria-label="Password requirements">
+                {passwordRequirements.map((req) => (
+                  <li key={req.id} className={req.met ? 'is-met' : undefined}>
+                    <span aria-hidden="true">{req.met ? <Check size={14} /> : <Circle size={6} fill="currentColor" />}</span>
+                    {req.label}
+                  </li>
+                ))}
+              </ul>
+              {isPasswordValid && <span className="sr-only">All requirements met</span>}
+            </div>
 
             <Button
               type="submit"
-              className="w-full"
-              size="lg"
+              className="auth-submit"
               loading={loading}
-              rightIcon={ArrowRight}
             >
-              {loading ? 'Creating your account...' : 'Create your account'}
+              {loading ? 'Creating your account...' : 'Create account'}
             </Button>
           </form>
 
           <div className="auth-switch-account">
-            <span>Already have an account?</span>
-            <Link to="/login">Sign in <ArrowRight size={14} /></Link>
+            Already have an account? <Link to="/login">Sign in</Link>
           </div>
     </AuthLayout>
   );

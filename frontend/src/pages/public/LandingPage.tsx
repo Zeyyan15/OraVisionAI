@@ -4,6 +4,10 @@ import {
   ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Check, FileText,
   Pause, Play, ScanLine, ShieldCheck, Sparkles, Stethoscope, Upload,
 } from 'lucide-react';
+import { BlurText } from '../../components/landing/BlurText';
+import { CompareSlider } from '../../components/landing/CompareSlider';
+import { FlowBeam } from '../../components/landing/FlowBeam';
+import { TracingBeam } from '../../components/landing/TracingBeam';
 import './LandingPage.css';
 
 const features = [
@@ -52,6 +56,12 @@ function ToothVisual() {
   );
 }
 
+function followSpotlight(event: React.PointerEvent<HTMLElement>) {
+  const bounds = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--spot-x', `${event.clientX - bounds.left}px`);
+  event.currentTarget.style.setProperty('--spot-y', `${event.clientY - bounds.top}px`);
+}
+
 export const LandingPage: React.FC = () => {
   const [motionPaused, setMotionPaused] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -88,7 +98,7 @@ export const LandingPage: React.FC = () => {
         <div className="landing-container hero-grid">
           <div className="hero-copy">
             <div className="hero-eyebrow hero-enter" style={{ '--enter-delay': '0ms' } as React.CSSProperties}><span className="hero-status-dot" /> A new perspective on oral health</div>
-            <h1 id="hero-heading" className="hero-enter" style={{ '--enter-delay': '100ms' } as React.CSSProperties}>A healthier smile.<br /><span>A clearer picture.</span></h1>
+            <h1 id="hero-heading"><BlurText text="A healthier smile." /><br /><span className="hero-accent"><BlurText text="A clearer picture." startIndex={3} /></span></h1>
             <p className="hero-description hero-enter" style={{ '--enter-delay': '200ms' } as React.CSSProperties}>Understand your oral health with AI-assisted screening and expert dental review. From the first image to your next step, find clarity with OraVisionAI.</p>
             <div className="hero-actions hero-enter" style={{ '--enter-delay': '300ms' } as React.CSSProperties}>
               <Link to="/register" className="cut-corner-button landing-button landing-button-primary">Start your screening <ArrowUpRight size={19} /></Link>
@@ -104,6 +114,7 @@ export const LandingPage: React.FC = () => {
             <div className="hero-scan-label"><span className="hero-status-dot" /> Image analysis</div>
             <div className="hero-floating-card hero-analysis-card"><div className="hero-card-icon"><BrainCircuit size={19} /></div><div><strong>AI-assisted insights</strong><span>See beyond the surface</span></div><span className="hero-card-spark"><Sparkles size={15} /></span></div>
             <div className="hero-floating-card hero-report-card">
+              <span className="border-beam" aria-hidden="true" />
               <div className="hero-report-heading"><span className="hero-card-icon"><FileText size={17} /></span><strong>A clearer path to care</strong><ArrowUpRight size={16} /></div>
               <div className="hero-report-row"><span>Image screening</span><span className="hero-report-check"><Check size={12} /> AI-assisted</span></div>
               <div className="hero-report-row"><span>Explainable findings</span><div className="hero-mini-bars" aria-hidden="true">{[40, 68, 51, 86, 65, 100, 78, 58].map((height, index) => <i key={index} style={{ '--bar-height': `${height}%`, '--bar-delay': `${index * 100}ms` } as React.CSSProperties} />)}</div></div>
@@ -138,15 +149,29 @@ export const LandingPage: React.FC = () => {
           <Link to="/register" className="cut-corner-button landing-button landing-button-primary">Start your journey <ArrowUpRight size={17} /></Link>
         </div>
       </section>
+      <section className="landing-compare landing-container" aria-labelledby="compare-heading">
+        <div className="compare-copy" data-reveal>
+          <span className="landing-kicker">SEE THE EXPLANATION</span>
+          <h2 id="compare-heading">Look closer.<br /><em>Drag to compare.</em></h2>
+          <p>Visual explanations show which areas of an image influenced a screening result, so you and your dentist have a clearer starting point for the conversation.</p>
+        </div>
+        <figure data-reveal>
+          <CompareSlider />
+          <figcaption>Illustration only. Not a patient photograph or a real model result.</figcaption>
+        </figure>
+      </section>
+      <TracingBeam>
       <section id="how-it-works" className="landing-features landing-container" aria-labelledby="features-heading">
         <div className="landing-section-heading" data-reveal><div><span className="landing-kicker">THOUGHTFUL TECHNOLOGY. PERSONAL CARE.</span><h2 id="features-heading">From uncertainty to understanding.</h2></div><p>One connected journey, with your oral health at the center.</p></div>
-        <div className="landing-feature-grid">{features.map(({ icon: Icon, number, title, description, tag }, index) => <article key={number} className="landing-feature" data-reveal style={{ '--reveal-delay': `${index * 100}ms` } as React.CSSProperties}><div className="landing-feature-top"><span className="landing-feature-icon"><Icon size={24} strokeWidth={1.5} /></span><span className="landing-feature-number">{number}</span></div><h3>{title}</h3><p>{description}</p><span className="landing-feature-tag"><span />{tag}</span></article>)}</div>
+        <FlowBeam />
+        <div className="landing-feature-grid">{features.map(({ icon: Icon, number, title, description, tag }, index) => <article key={number} className="landing-feature" data-reveal onPointerMove={followSpotlight} style={{ '--reveal-delay': `${index * 100}ms` } as React.CSSProperties}><div className="landing-feature-top"><span className="landing-feature-icon"><Icon size={24} strokeWidth={1.5} /></span><span className="landing-feature-number">{number}</span></div><h3>{title}</h3><p>{description}</p><span className="landing-feature-tag"><span />{tag}</span></article>)}</div>
         <div className="landing-care-note" data-reveal><ShieldCheck size={18} /><p>AI helps you take the first step. A dental professional guides your care. Screening supports clinical decisions and does not replace a professional diagnosis.</p></div>
       </section>
       <section className="landing-journey landing-container" aria-labelledby="journey-heading" data-reveal>
         <div className="landing-journey-copy"><span className="landing-kicker">YOUR NEXT STEP, MADE SIMPLE</span><h2 id="journey-heading">A picture. An insight.<br />A conversation.</h2><Link to="/register" className="landing-text-link">Get started with OraVisionAI <ArrowRight size={18} /></Link></div>
         <ol className="landing-steps">{[{ icon: Upload, title: 'Upload your image', text: 'Add an oral photograph and share your observations.' }, { icon: BrainCircuit, title: 'Explore your findings', text: 'Review AI-assisted analysis and visual explanations.' }, { icon: Stethoscope, title: 'Connect with a dentist', text: 'Request professional review and discuss your next steps.' }].map(({ icon: Icon, title, text }, index) => <li key={title}><span className="landing-step-icon"><Icon size={20} /></span><div><span className="landing-step-label">STEP 0{index + 1}</span><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
       </section>
+      </TracingBeam>
     </div>
   );
 };

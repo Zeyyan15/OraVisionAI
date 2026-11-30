@@ -13,7 +13,7 @@ The OraVisionAI backend is a FastAPI application exposing **82 operations across
 1. **Authentication**: All operational endpoints require the Firebase ID token in the header: `Authorization: Bearer <token>`.
 2. **Token Refresh**: Firebase tokens expire after 60 minutes. React client interceptors must automatically refresh the token upon receiving `401 Unauthorized` (`Authentication token has expired`).
 3. **Active Account Check**: Deactivated users receive `403 Forbidden` (`User account is deactivated or suspended`) on all operational routes. Only `GET /api/users/me` permits deactivated users to inspect their account profile.
-4. **Clinical Taxonomy**: Strictly use the 7 authoritative classes: `CaS` (Canker Sore), `CoS` (Cold Sore), `Gum` (Gum Disease), `MC` (Mucocele), `OC` (Oral Cancer), `OLP` (Oral Lichen Planus), `OT` (Oral Thrush).
+4. **Clinical Taxonomy**: Strictly use the 7 authoritative classes: `CaS` (Canker Sore), `CoS` (Cold Sore), `Gum` (Gum Disease), `MC` (Mouth Cancer), `OC` (Oral Cancer), `OLP` (Oral Lichen Planus), `OT` (Oral Thrush).
 5. **Risk Levels**: Strictly 4 tiers: `low`, `moderate`, `high`, `critical`. The level `medium` does NOT exist.
 6. **Technical Risk Score**: `risk_score` (25.00, 50.00, 75.00, 100.00) is a technical ordinal tier index, NOT a disease probability or cancer likelihood. Do NOT display it as a percentage chance of cancer.
 7. **Screening Lifecycle**: `pending` -> `uploading` -> `processing` -> `completed` (or `failed`). Statuses `uploaded` or `analyzed` do NOT exist.
@@ -89,7 +89,7 @@ pending ──► uploading ──► processing ──► completed
 | `CaS` | **Canker Sore** | Aphthous stomatitis / benign recurrent mucosal ulceration |
 | `CoS` | **Cold Sore** | Herpes simplex labialis / viral vesicular lesion |
 | `Gum` | **Gum Disease** | Gingivitis, periodontitis, or inflammatory gingival lesion |
-| `MC` | **Mucocele** | Benign mucous extravasation cyst of salivary gland |
+| `MC` | **Mouth Cancer** | Malignant oral lesion class of the training dataset |
 | `OC` | **Oral Cancer** | Oral squamous cell carcinoma / malignant lesion |
 | `OLP` | **Oral Lichen Planus** | Chronic autoimmune inflammatory mucosal condition |
 | `OT` | **Oral Thrush** | Oral pseudomembranous/erythematous candidiasis |

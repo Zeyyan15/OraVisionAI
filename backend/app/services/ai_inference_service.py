@@ -63,7 +63,7 @@ EFFICIENTNET_CLASS_NAMES: List[str] = [
     "Canker Sore",
     "Cold Sore",
     "Gum Disease",
-    "Mucocele",
+    "Mouth Cancer",
     "Oral Cancer",
     "Oral Lichen Planus",
     "Oral Thrush",

@@ -62,7 +62,7 @@ export const ReportActionCard: React.FC<ReportActionCardProps> = ({
               </p>
               <div className='flex items-center gap-1.5 text-[11px] text-slate-400 mt-1'>
                 <Calendar className='h-3.5 w-3.5' />
-                <span>Compiled: {new Date(report.created_at).toLocaleString()}</span>
+                <span>Compiled: {new Date(report.updated_at || report.created_at).toLocaleString()}</span>
               </div>
             </div>
 
@@ -89,7 +89,7 @@ export const ReportActionCard: React.FC<ReportActionCardProps> = ({
           </div>
 
           <p className='text-[11px] text-slate-500 leading-relaxed border-t border-slate-200/60 pt-2'>
-            Includes screening findings, visual evidence, urgency assessment and any available dentist reviews.
+            Includes your details, photographs, screening findings, urgency assessment, precautions and any finalized dentist review. The download is always up to date.
           </p>
         </div>
       ) : (

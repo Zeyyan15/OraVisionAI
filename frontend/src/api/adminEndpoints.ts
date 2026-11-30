@@ -173,3 +173,7 @@ export async function rejectDentistVerification(
     data || {}
   );
 }
+
+export async function downloadVerificationDocument(verificationId: string): Promise<Blob> {
+  return apiClient.downloadBlob(`/api/admin/dentist-verifications/${verificationId}/document`);
+}

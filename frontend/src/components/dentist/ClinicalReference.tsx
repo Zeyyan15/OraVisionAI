@@ -9,6 +9,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, BookOpen } from 'lucide-react';
 import { ClinicalKnowledge, createAISummary, getClinicalKnowledge } from '../../api/knowledgeEndpoints';
 import { AISummaryPanel, AISummaryState } from './AISummaryPanel';
+import { TreatmentTable } from './TreatmentTable';
+import { formatScore } from '../../utils/review';
 import { ProbabilityItem } from '../../types/screening';
 import { Button } from '../ui/Button';
 import { LoadingSkeleton } from '../feedback/LoadingSkeleton';
@@ -23,6 +25,7 @@ export const ClinicalReference: React.FC<ClinicalReferenceProps> = ({ predicted,
   const [knowledge, setKnowledge] = useState<ClinicalKnowledge | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [view, setView] = useState<'reference' | 'summary'>('reference');
   // Kept per condition so switching tabs does not spend another request.
   const [summaries, setSummaries] = useState<Record<string, AISummaryState>>({});
 
@@ -83,7 +86,7 @@ export const ClinicalReference: React.FC<ClinicalReferenceProps> = ({ predicted,
         </span>
         <div>
           <h3>Clinical reference</h3>
-          <p>Treatment, medicines, doses, escalation and follow-up for all seven conditions.</p>
+          <p>Treatments, escalation and follow-up for all seven conditions.</p>
         </div>
         <span className="results-chip ml-auto shrink-0">Dentists only</span>
       </div>
@@ -114,7 +117,7 @@ export const ClinicalReference: React.FC<ClinicalReferenceProps> = ({ predicted,
               }`}
             >
               {item.condition_name}
-              {score !== undefined && <span className="ml-1.5 font-normal tabular-nums">{(score * 100).toFixed(1)}%</span>}
+              {score !== undefined && <span className="ml-1.5 font-normal tabular-nums">{formatScore(score)}</span>}
               {item.class_code === finding?.class_code && (
                 <span className={`ml-1.5 rounded-md px-1.5 py-0.5 text-[10px] ${active ? 'bg-white/20' : 'bg-emerald-100 text-emerald-900'}`}>
                   AI finding
@@ -135,13 +138,26 @@ export const ClinicalReference: React.FC<ClinicalReferenceProps> = ({ predicted,
           </p>
         ))}
 
-        <AISummaryPanel
-          state={summaries[selected.class_code]}
-          onGenerate={() => summarise(selected.class_code, scoreFor(selected.class_code, selected.condition_name))}
-        />
+        {/* One view at a time, so the same treatments are never listed twice. */}
+        <div className="flex gap-2" role="group" aria-label="Reference view">
+          {([['reference', 'Reference table'], ['summary', 'AI summary']] as const).map(([id, label]) => (
+            <button key={id} type="button" aria-current={view === id} onClick={() => setView(id)}
+              className={`rounded-lg border px-4 py-2 text-sm font-semibold ${view === id ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {view === 'summary' ? (
+          <AISummaryPanel
+            state={summaries[selected.class_code]}
+            onGenerate={() => summarise(selected.class_code, scoreFor(selected.class_code, selected.condition_name))}
+          />
+        ) : (<>
+        <TreatmentTable groups={selected.treatments} />
 
         <div className="gap-3 md:columns-2">
-          {selected.sections.map((section) => (
+          {selected.sections.filter((section) => !selected.treatment_sections.includes(section.title)).map((section) => (
             <div key={section.title} className="mb-3 break-inside-avoid rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <h5 className="text-xs font-bold tracking-wide text-[#087f70]">{section.title}</h5>
               {section.text && <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{section.text}</p>}
@@ -161,7 +177,12 @@ export const ClinicalReference: React.FC<ClinicalReferenceProps> = ({ predicted,
           ))}
         </div>
 
-        <p className="text-xs text-slate-500">Source: {knowledge.source}</p>
+        </>)}
+
+        <details className="text-sm text-slate-600">
+          <summary className="cursor-pointer">Technical details</summary>
+          <p className="pt-2">Source: {knowledge.source}</p>
+        </details>
       </div>
     </section>
   );

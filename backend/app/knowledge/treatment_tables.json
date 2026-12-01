@@ -1,0 +1,180 @@
+{
+  "source": "The treatment sections of oral_disease_knowledge.json arranged as tables. A duration is null where the source states none.",
+  "conditions": {
+    "CaS": {
+      "covers": ["FIRST-LINE TREATMENTS", "SECOND-LINE CORTICOSTEROID THERAPY", "OTC MANAGEMENT"],
+      "groups": [
+        {"goal": "Topical anaesthetic (first line)", "rows": [
+          ["Benzocaine oral gel 20%", "Apply directly to ulcer 3-4 times daily for immediate pain relief", null],
+          ["Viscous lidocaine 2%", "Swish and spit before meals (prescription required)", null]
+        ]},
+        {"goal": "Antiseptic rinse (first line)", "rows": [
+          ["Hydrogen peroxide 3% rinse", "Dilute 1:1 with water, rinse 2-3 times daily", null],
+          ["Chlorhexidine gluconate 0.12%", "Dose not stated. Reduces healing time by 2-3 days", null],
+          ["Saltwater rinse", "1 teaspoon salt in 8 oz warm water, 4-6 times daily", null]
+        ]},
+        {"goal": "Corticosteroid (second line)", "rows": [
+          ["Triamcinolone acetonide paste 0.1%", "Apply thin layer 2-4 times daily after meals", null],
+          ["Fluocinonide gel 0.05%", "Apply twice daily", null],
+          ["Dexamethasone oral rinse 0.5mg/5mL", "Swish and spit 4 times daily", null]
+        ]},
+        {"goal": "Over-the-counter management", "rows": [
+          ["Ibuprofen", "400mg every 6-8 hours for inflammation and pain", null],
+          ["Acetaminophen (alternative)", "500mg every 6 hours", null],
+          ["Vitamin B12", "1000mcg daily; may reduce recurrence", null]
+        ]}
+      ]
+    },
+    "CoS": {
+      "covers": ["TOPICAL ANTIVIRALS", "ORAL ANTIVIRALS (More Effective)", "SUPPRESSIVE THERAPY (>6 outbreaks/year)", "SUPPORTIVE CARE"],
+      "groups": [
+        {"goal": "Topical antiviral", "rows": [
+          ["Acyclovir cream 5%", "Apply 5 times daily", "4 days"],
+          ["Penciclovir cream 1%", "Apply every 2 hours while awake", "4 days"],
+          ["Docosanol 10% (Abreva)", "OTC, apply 5 times daily", null]
+        ]},
+        {"goal": "Oral antiviral (more effective)", "rows": [
+          ["Valacyclovir", "2000mg twice daily (single-day therapy)", "1 day"],
+          ["Acyclovir", "400mg 5 times daily", "5 days"],
+          ["Famciclovir", "1500mg at symptom onset", "Single dose"]
+        ]},
+        {"goal": "Suppressive therapy (>6 outbreaks/year)", "rows": [
+          ["Valacyclovir", "500mg once daily; reduces outbreaks by 70-80%", null]
+        ]},
+        {"goal": "Supportive care", "rows": [
+          ["Ice", "Apply 15-20 minutes several times daily", null],
+          ["Petroleum jelly", "Prevents cracking", null],
+          ["Ibuprofen", "400-600mg every 6 hours", null],
+          ["SPF 30+ lip balm", "Sun protection", null]
+        ]}
+      ]
+    },
+    "Gum": {
+      "covers": ["ANTIMICROBIAL THERAPY", "PAIN MANAGEMENT", "ANTIVIRAL (if viral suspected)"],
+      "groups": [
+        {"goal": "Antimicrobial therapy", "rows": [
+          ["Chlorhexidine gluconate 0.12%", "Rinse 15mL twice daily", "7-10 days"],
+          ["Hydrogen peroxide 1.5%", "Rinse 2-3 times daily", null],
+          ["Povidone-iodine mouthwash", "For bacterial cases. Dose not stated", null]
+        ]},
+        {"goal": "Pain management", "rows": [
+          ["Ibuprofen", "400-600mg every 6-8 hours", null],
+          ["Acetaminophen", "500-1000mg every 6 hours", null],
+          ["Viscous lidocaine 2%", "Swish before meals", null],
+          ["Magic mouthwash (prescription)", "Dose not stated", null]
+        ]},
+        {"goal": "Antiviral (if viral suspected)", "rows": [
+          ["Acyclovir", "200-400mg 5 times daily", "7-10 days"],
+          ["Valacyclovir", "500mg-1g twice daily", "7-10 days"]
+        ]}
+      ]
+    },
+    "MC": {
+      "covers": ["TREATMENT (Specialist-managed)", "SUPPORTIVE CARE"],
+      "groups": [
+        {"goal": "Surgical (specialist-managed)", "rows": [
+          ["Wide local excision", "With clear margins", null],
+          ["Neck dissection", "If lymph nodes involved", null],
+          ["Reconstructive surgery", "As needed", null]
+        ]},
+        {"goal": "Radiation therapy", "rows": [
+          ["Radiation", "60-70 Gy. May combine with chemotherapy", "6-7 weeks"]
+        ]},
+        {"goal": "Chemotherapy", "rows": [
+          ["Cisplatin-based regimens", "Dose not stated", null],
+          ["Cetuximab", "Targeted therapy. Dose not stated", null],
+          ["Pembrolizumab/Nivolumab", "Immunotherapy. Dose not stated", null]
+        ]},
+        {"goal": "Supportive care", "rows": [
+          ["Nutritional support", "Feeding tube may be necessary", null],
+          ["Opioids", "Pain management", null],
+          ["Speech and swallowing therapy", "Not applicable", null],
+          ["Dental care", "Before radiation", null]
+        ]}
+      ]
+    },
+    "OC": {
+      "covers": ["COMPREHENSIVE TREATMENT", "CRITICAL SUPPORTIVE CARE"],
+      "groups": [
+        {"goal": "Surgical (primary)", "rows": [
+          ["Tumor resection", "With 1-2cm margins", null],
+          ["Neck dissection", "Selective or modified radical", null],
+          ["Microvascular reconstruction", "If needed", null]
+        ]},
+        {"goal": "Adjuvant radiation", "rows": [
+          ["Postoperative IMRT", "60-66 Gy. Indicated for close margins, multiple nodes, extracapsular extension", null]
+        ]},
+        {"goal": "Concurrent chemoradiation", "rows": [
+          ["Cisplatin", "100mg/m² every 3 weeks during radiation", null],
+          ["Cisplatin (weekly alternative)", "40mg/m² weekly", "6-7 doses"]
+        ]},
+        {"goal": "Systemic therapy", "rows": [
+          ["Cetuximab (anti-EGFR)", "Dose not stated", null],
+          ["Pembrolizumab", "Immunotherapy for PD-L1+ tumors. Dose not stated", null]
+        ]},
+        {"goal": "Critical supportive care", "rows": [
+          ["Prophylactic PEG tube", "For nutrition", null],
+          ["Oral hygiene and fluoride", "Aggressive", null],
+          ["Pain management", "WHO ladder", null],
+          ["Caphosol, palifermin", "Mucositis management", null],
+          ["Pilocarpine, artificial saliva", "For xerostomia", null],
+          ["Physical/speech therapy", "Not applicable", null]
+        ]}
+      ]
+    },
+    "OLP": {
+      "covers": ["FIRST-LINE TOPICAL CORTICOSTEROIDS", "SECOND-LINE THERAPY", "SYSTEMIC STEROIDS (severe cases)", "ADJUNCTIVE"],
+      "groups": [
+        {"goal": "Topical corticosteroid (first line)", "rows": [
+          ["Clobetasol propionate 0.05% gel", "Apply twice daily", null],
+          ["Fluocinonide 0.05% gel", "2-3 times daily", null],
+          ["Triamcinolone acetonide 0.1%", "After meals and bedtime", null],
+          ["Betamethasone 0.5mg rinse", "Dissolve tablet, rinse 3-4 times daily", null]
+        ]},
+        {"goal": "Second-line therapy", "rows": [
+          ["Tacrolimus 0.1% ointment", "Apply twice daily", null],
+          ["Pimecrolimus 1% cream", "Alternative. Frequency not stated", null],
+          ["Cyclosporine rinse 500mg/5mL", "Swish 2-3 minutes, spit 3x daily", null]
+        ]},
+        {"goal": "Systemic steroid (severe cases)", "rows": [
+          ["Prednisone", "40-80mg daily, then taper", "1-2 weeks, then taper"]
+        ]},
+        {"goal": "Adjunctive", "rows": [
+          ["Viscous lidocaine, benzydamine", "For pain. Dose not stated", null],
+          ["Nystatin or fluconazole", "Antifungal if candida. Dose not stated", null],
+          ["Vitamin B12 and folic acid", "Dose not stated", null],
+          ["Probiotics", "Dose not stated", null]
+        ]}
+      ]
+    },
+    "OT": {
+      "covers": ["TOPICAL THERAPY (Mild-Moderate)", "SYSTEMIC ANTIFUNGALS (Moderate-Severe)", "IMMUNOCOMPROMISED", "DENTURE-RELATED", "ADJUNCTIVE"],
+      "groups": [
+        {"goal": "Topical therapy (mild to moderate)", "rows": [
+          ["Nystatin 100,000 units/mL", "Swish 4-6mL, hold 2 min, swallow 4x daily", "7-14 days"],
+          ["Clotrimazole troches 10mg", "Dissolve slowly 5x daily", "7-14 days"],
+          ["Miconazole buccal tablet 50mg", "Apply to gum once daily", "14 days"]
+        ]},
+        {"goal": "Systemic antifungal (moderate to severe)", "rows": [
+          ["Fluconazole", "200mg loading, then 100mg daily (most effective)", "7-14 days"],
+          ["Itraconazole", "200mg daily", "7-14 days"],
+          ["Fluconazole (refractory)", "200mg daily", "14-21 days"]
+        ]},
+        {"goal": "Immunocompromised", "rows": [
+          ["Fluconazole (first line)", "100-200mg daily. May need chronic suppressive therapy", "14-21 days"]
+        ]},
+        {"goal": "Denture-related", "rows": [
+          ["Dentures", "Remove and clean thoroughly; leave out at night", null],
+          ["Chlorhexidine", "Soak dentures overnight", null],
+          ["Nystatin ointment", "Apply to denture", null]
+        ]},
+        {"goal": "Adjunctive", "rows": [
+          ["Probiotics", "1-2 billion CFU daily", null],
+          ["Chlorhexidine 0.12% rinse", "Twice daily", null],
+          ["Good oral hygiene", "Not applicable", null],
+          ["Sugar-free yogurt", "Not applicable", null]
+        ]}
+      ]
+    }
+  }
+}

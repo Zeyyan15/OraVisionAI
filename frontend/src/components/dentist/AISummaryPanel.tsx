@@ -70,7 +70,7 @@ export const AISummaryPanel: React.FC<{ state?: AISummaryState; onGenerate: () =
             AI summary
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Sends the condition name, model score and reference text to Groq or Mistral. No patient details.
+            Written by an online AI service from the reference text and model score. No patient details are sent.
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={onGenerate} loading={loading}>
@@ -93,12 +93,12 @@ export const AISummaryPanel: React.FC<{ state?: AISummaryState; onGenerate: () =
             </p>
           )}
           <SummaryText text={data.summary} />
-          <p className="text-xs text-slate-500">
-            Written by {data.provider} ({data.model}). AI can make mistakes, so check it against the reference below.
-          </p>
-          {data.skipped_models.length > 0 && (
-            <p className="text-xs text-slate-500">Backup used because: {data.skipped_models.join('; ')}.</p>
-          )}
+          <p className="text-sm text-slate-600">AI can make mistakes. Check it against the reference table.</p>
+          <details className="text-sm text-slate-600">
+            <summary className="cursor-pointer">Technical details</summary>
+            <p className="pt-2">Written by {data.provider} ({data.model}).</p>
+            {data.skipped_models.length > 0 && <p>Backup used because: {data.skipped_models.join('; ')}.</p>}
+          </details>
         </div>
       )}
     </div>

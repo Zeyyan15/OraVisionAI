@@ -30,12 +30,26 @@ class KnowledgeSection(BaseModel):
     groups: List[KnowledgeGroup]
 
 
+class TreatmentRow(BaseModel):
+    medicine: str
+    dose: str
+    duration: Optional[str] = None
+
+
+class TreatmentGroup(BaseModel):
+    goal: str
+    rows: List[TreatmentRow]
+
+
 class ClinicalConditionKnowledge(BaseModel):
     class_code: str
     condition_name: str
     source_title: str
     alerts: List[str]
     sections: List[KnowledgeSection]
+    treatments: List[TreatmentGroup] = []
+    # Titles of the sections that the treatment table already presents.
+    treatment_sections: List[str] = []
 
 
 class AISummaryRequest(BaseModel):

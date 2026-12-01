@@ -113,7 +113,7 @@ class ReportContentTests(unittest.TestCase):
             self.assertNotIn(hidden, text)
         self.assertNotIn("UNFINISHED DRAFT WORDS", str(snapshot))
         self.assertEqual(snapshot["review_status"], "in_progress")
-        self.assertIn("not yet finalized", text)
+        self.assertIn("no completed clinical notes", text)
 
     def test_cancer_findings_are_marked_urgent(self):
         for name in ("Mouth Cancer", "Oral Cancer"):

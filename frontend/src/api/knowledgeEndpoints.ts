@@ -23,12 +23,19 @@ export interface KnowledgeSection {
   groups: { title: string | null; items: string[] }[];
 }
 
+export interface TreatmentGroup {
+  goal: string;
+  rows: { medicine: string; dose: string; duration: string | null }[];
+}
+
 export interface ClinicalConditionKnowledge {
   class_code: string;
   condition_name: string;
   source_title: string;
   alerts: string[];
   sections: KnowledgeSection[];
+  treatments: TreatmentGroup[];
+  treatment_sections: string[];
 }
 
 export interface ClinicalKnowledge {

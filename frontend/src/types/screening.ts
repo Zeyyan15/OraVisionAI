@@ -89,6 +89,7 @@ export interface BoundingBox {
 }
 
 export interface DetectionItem {
+  screening_image_id?: string | null;
   id?: string;
   class_name?: string;
   detected_class?: string;
@@ -232,6 +233,7 @@ export interface ScreeningReviewResponse {
   yolo_detections: DetectionItem[];
   xai_results: Array<{
     id: string;
+    screening_image_id?: string | null;
     method: string;
     target_layer?: string | null;
     is_primary_user_facing: boolean;

@@ -43,6 +43,15 @@ from app.schemas.dentist_assessment import (
     ScreeningReviewResponse,
 )
 from app.schemas.screening import ScreeningImageResponse
+from app.services.assessment_content import (
+    PENDING_TEXT,
+    REQUEST_DEFAULT_NOTE,
+    REQUEST_NOTE_PREFIX,
+    IncompleteAssessmentError,
+    clinical_text,
+    patient_message,
+    require_clinical_notes,
+)
 from app.services.ai_inference_service import EFFICIENTNET_CLASS_MAPPING
 from app.services.notification_service import NotificationService
 from app.services.patient_service import PatientService
@@ -249,6 +258,7 @@ class DentistAssessmentService:
             for d in screening.yolo_detections:
                 yolo_list.append({
                     "id": str(d.id),
+                    "screening_image_id": str(d.screening_image_id) if d.screening_image_id else None,
                     "detected_class": d.detected_class,
                     "confidence": float(d.confidence),
                     "bbox": {
@@ -266,6 +276,7 @@ class DentistAssessmentService:
                 for x in p.xai_results:
                     xai_list.append({
                         "id": str(x.id),
+                        "screening_image_id": str(x.screening_image_id) if x.screening_image_id else None,
                         "method": x.method,
                         "target_layer": x.target_layer,
                         "is_primary_user_facing": x.is_primary_user_facing,
@@ -437,6 +448,8 @@ class DentistAssessmentService:
             is_finalized=create_in.is_finalized,
             finalized_at=finalized_at,
         )
+        if create_in.is_finalized:
+            require_clinical_notes(new_assessment)
         db.add(new_assessment)
 
         # Audit Logging
@@ -554,6 +567,11 @@ class DentistAssessmentService:
 
         # Handle finalization lock
         if update_in.is_finalized is True:
+            try:
+                require_clinical_notes(assessment)
+            except IncompleteAssessmentError:
+                await db.rollback()
+                raise
             assessment.is_finalized = True
             assessment.finalized_at = datetime.datetime.now(datetime.timezone.utc)
             logger.info("Dentist assessment %s finalized by dentist %s", assessment.id, dentist.id)
@@ -690,9 +708,10 @@ class DentistAssessmentService:
             id=assessment.id,
             screening_id=assessment.screening_id,
             dentist_id=assessment.dentist_id,
-            clinical_observations=assessment.clinical_observations,
-            diagnosis_notes=assessment.diagnosis_notes,
-            treatment_recommendation=assessment.treatment_recommendation,
+            clinical_observations=clinical_text(assessment.clinical_observations),
+            diagnosis_notes=clinical_text(assessment.diagnosis_notes),
+            treatment_recommendation=clinical_text(assessment.treatment_recommendation),
+            patient_request_note=patient_message(assessment.clinical_observations),
             referral_needed=assessment.referral_needed,
             referral_specialty=assessment.referral_specialty,
             is_finalized=assessment.is_finalized,
@@ -808,14 +827,15 @@ class DentistAssessmentService:
 
         if da is None:
             is_new_request = True
-            notes = f"Patient notes: {data.patient_notes.strip()}" if data.patient_notes and data.patient_notes.strip() else "Review requested by patient."
+            written = (data.patient_notes or "").strip()
+            notes = f"{REQUEST_NOTE_PREFIX} {written}" if written else REQUEST_DEFAULT_NOTE
             da = DentistAssessment(
                 id=uuid.uuid4(),
                 screening_id=screening.id,
                 dentist_id=dentist.id,
                 clinical_observations=notes,
-                diagnosis_notes="Pending professional clinical evaluation.",
-                treatment_recommendation="Pending professional clinical evaluation.",
+                diagnosis_notes=PENDING_TEXT,
+                treatment_recommendation=PENDING_TEXT,
                 referral_needed=False,
                 is_finalized=False,
             )

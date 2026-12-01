@@ -34,7 +34,7 @@ import {
   DentistPendingReviewListResponse,
   DentistPatientCaseListResponse,
 } from '../types/dentist';
-import { ReportResponse, ScreeningReviewResponse } from '../types/screening';
+import { ReportResponse, ScreeningReviewResponse, ScreeningXAIResponse } from '../types/screening';
 
 // ============================================================================
 // 1. Dentist Profile & Credential Verification
@@ -257,4 +257,11 @@ export async function uploadMyVerificationDocument(documentType: string, file: F
 
 export async function downloadMyVerificationDocument(): Promise<Blob> {
   return apiClient.downloadBlob(`${API_PATHS.DENTIST_VERIFICATION}/document`);
+}
+
+/** Creates one heatmap for a case the dentist is reviewing. */
+export async function createReviewHeatmap(screeningId: string, method: string): Promise<ScreeningXAIResponse> {
+  return apiClient.post<ScreeningXAIResponse>(`${API_PATHS.SCREENING_REVIEW(screeningId)}/heatmap`, undefined, {
+    params: { method },
+  });
 }

@@ -519,7 +519,7 @@ class PDFReportRenderer:
     """Renders a report snapshot (see ReportService.build_report_snapshot) into PDF bytes."""
 
     # Increase when the layout changes so stored reports are rebuilt on next access.
-    LAYOUT_VERSION = 2
+    LAYOUT_VERSION = 3
 
     @classmethod
     def render_pdf(cls, snapshot: Dict[str, Any], images: Optional[Dict[str, bytes]] = None) -> bytes:
@@ -839,7 +839,7 @@ class PDFReportRenderer:
     def _dentist(s: Dict[str, Any], images) -> List[Any]:
         assessments = [a for a in s.get("dentist_assessments") or [] if a.get("is_finalized")]
         if not assessments:
-            waiting = ("A dentist's review has been started but not yet finalized. Unfinished notes are not included."
+            waiting = ("A dentist's review has been opened, but no completed clinical notes are recorded yet."
                        if s.get("review_status") == "in_progress"
                        else "No dentist has reviewed this screening yet. This report contains AI-assisted findings only.")
             return [_banner("Awaiting clinical review", waiting, "amber")]

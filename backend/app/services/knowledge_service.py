@@ -24,6 +24,8 @@ from app.schemas.knowledge import (
     KnowledgeGroup,
     KnowledgeSection,
     PatientPrecautionsResponse,
+    TreatmentGroup,
+    TreatmentRow,
 )
 from app.services.ai_inference_service import EFFICIENTNET_CLASS_MAPPING
 
@@ -108,6 +110,7 @@ class KnowledgeService:
     @staticmethod
     def clinical_knowledge() -> ClinicalKnowledgeResponse:
         data = _load("oral_disease_knowledge.json")
+        tables = _load("treatment_tables.json")["conditions"]
         return ClinicalKnowledgeResponse(
             source=data["source"],
             review_status=data["review_status"],
@@ -115,6 +118,14 @@ class KnowledgeService:
                 ClinicalConditionKnowledge(
                     class_code=code,
                     condition_name=name,
+                    treatments=[
+                        TreatmentGroup(
+                            goal=group["goal"],
+                            rows=[TreatmentRow(medicine=m, dose=d, duration=t) for m, d, t in group["rows"]],
+                        )
+                        for group in tables[code]["groups"]
+                    ],
+                    treatment_sections=tables[code]["covers"],
                     **parse_document(data["documents"][code]),
                 )
                 for code, name in EFFICIENTNET_CLASS_MAPPING.items()

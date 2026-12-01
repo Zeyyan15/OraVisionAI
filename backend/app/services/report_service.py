@@ -37,6 +37,7 @@ from app.models.xai_result import XAIResult
 from app.models.yolo_detection import YOLODetection
 from app.schemas.report import ReportResponse, ReportSummaryResponse
 from app.services.ai_inference_service import EFFICIENTNET_CLASS_MAPPING
+from app.services.assessment_content import has_clinical_notes
 from app.services.knowledge_service import KnowledgeService
 from app.services.pdf_report_renderer import PDFReportRenderer
 from app.services.storage_service import StorageService
@@ -226,7 +227,7 @@ class ReportService:
         assessments = list(getattr(screening, "dentist_assessments", None) or [])
         finalized: List[Dict[str, Any]] = []
         for da in sorted(assessments, key=lambda a: str(a.finalized_at)):
-            if not da.is_finalized:
+            if not da.is_finalized or not has_clinical_notes(da):
                 continue
             dentist = getattr(da, "dentist", None)
             finalized.append({

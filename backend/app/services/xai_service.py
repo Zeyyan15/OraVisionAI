@@ -16,6 +16,7 @@ idempotent caching, and strict patient ownership isolation.
 from __future__ import annotations
 
 import datetime
+import asyncio
 import io
 import logging
 import time
@@ -557,7 +558,8 @@ class XAIService:
 
             try:
                 if method == "occlusion_sensitivity":
-                    heatmap_2d = XAIAlgorithms.occlusion_sensitivity(
+                    heatmap_2d = await asyncio.to_thread(
+                        XAIAlgorithms.occlusion_sensitivity,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
@@ -565,28 +567,32 @@ class XAIService:
                         stride=settings.xai_occlusion_stride,
                     )
                 elif method == "grad_cam":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.grad_cam(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.grad_cam,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
                         target_layer_name=settings.xai_default_target_layer,
                     )
                 elif method == "grad_cam_plus_plus":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.grad_cam_plus_plus(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.grad_cam_plus_plus,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
                         target_layer_name=settings.xai_default_target_layer,
                     )
                 elif method == "layer_cam":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.layer_cam(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.layer_cam,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
                         target_layer_name=settings.xai_default_target_layer,
                     )
                 elif method == "score_cam":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.score_cam(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.score_cam,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
@@ -594,7 +600,8 @@ class XAIService:
                         max_channels=settings.xai_scorecam_top_channels,
                     )
                 elif method == "integrated_gradients":
-                    heatmap_2d = XAIAlgorithms.integrated_gradients(
+                    heatmap_2d = await asyncio.to_thread(
+                        XAIAlgorithms.integrated_gradients,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
@@ -607,7 +614,7 @@ class XAIService:
                 duration_ms = int((time.perf_counter() - start_time) * 1000)
 
                 # Render heatmap and blended overlay PNGs
-                heat_png, over_png = render_heatmap_and_overlay(heatmap_2d, orig_pil)
+                heat_png, over_png = await asyncio.to_thread(render_heatmap_and_overlay, heatmap_2d, orig_pil)
 
                 # Upload to Firebase Storage
                 heat_path = StorageService.upload_xai_artifact(

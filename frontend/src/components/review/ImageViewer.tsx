@@ -138,7 +138,7 @@ export const ImageViewer: React.FC<ImageViewerProps> = ({ imageKey, src, frameHe
           creatingHeatmap === view ? (
             <div className="flex h-full animate-pulse flex-col items-center justify-center bg-slate-200 p-4 text-center" role="status">
               <p className="text-sm font-semibold text-slate-700">Creating the {viewName} heatmap…</p>
-              <p className="text-sm text-slate-600">This can take up to a minute.</p>
+              <p className="text-sm text-slate-600">This can take a couple of minutes. You can keep writing your notes.</p>
             </div>
           ) : (
             <EmptyState icon={Flame} title={`No ${viewName} heatmap yet`} text="Show which parts of the photograph most influenced the leading AI category.">

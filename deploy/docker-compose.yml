@@ -1,0 +1,35 @@
+# API plus automatic HTTPS. Run from this folder:  docker compose up -d --build
+name: oravisionai
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file: api.env
+    environment:
+      ENVIRONMENT: production
+      AI_MODEL_DIR: /srv/ai_models
+      CLASSIFIER_MODEL_PATH: /srv/ai_models/best_7teeth_efficientnetb0_verified.keras
+      YOLO_MODEL_PATH: /srv/ai_models/oravisionai_yolo.pt
+    restart: unless-stopped
+    # Reachable only through Caddy, never directly from the internet.
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - api
+
+volumes:
+  caddy_data:

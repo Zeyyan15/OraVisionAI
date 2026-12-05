@@ -47,3 +47,6 @@ scratch/browser_profile/
 scratch/downloads/
 scratch/screenshots/
 scratch/test_auth_tokens.json
+
+# Deployment secrets
+deploy/api.env

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { api } from '../api';
+import type { OtpSentResponse } from '../api';
 import { auth } from '../config/firebase';
 import { firebaseConfigured } from '../config/firebaseConfig';
 import type { UserResponse } from '../types';
@@ -14,6 +15,8 @@ type SessionValue = {
   profile: UserResponse | null; identity: User | null; loading: boolean; error: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, role: 'patient' | 'dentist', first: string, last: string) => Promise<void>;
+  sendRegistrationOtp: (email: string, first?: string, last?: string) => Promise<OtpSentResponse>;
+  completeRegistrationWithOtp: (email: string, otp: string, password: string, role: 'patient' | 'dentist', first: string, last: string) => Promise<void>;
   logout: () => Promise<void>; retry: () => Promise<void>;
 };
 const Context = createContext<SessionValue | null>(null);
@@ -87,8 +90,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } catch (failure) { setError(authError(failure)); throw new Error(authError(failure)); }
     finally { mutation.current = false; }
   };
+  const sendRegistrationOtp = async (email: string, first?: string, last?: string) => {
+    setError(null);
+    return await api.sendRegistrationOtp(email.trim(), first?.trim(), last?.trim());
+  };
+  const completeRegistrationWithOtp = async (email: string, otp: string, password: string, role: 'patient' | 'dentist', first: string, last: string) => {
+    if (!firebaseConfigured) throw new Error('Firebase configuration is missing. Follow the mobile setup guide.');
+    mutation.current = true; setError(null);
+    try {
+      const normalizedEmail = email.trim();
+      const created = await api.verifyRegistrationOtp({
+        email: normalizedEmail, otp: otp.trim(), password, role, first_name: first.trim(), last_name: last.trim(),
+      });
+      await signInWithEmailAndPassword(auth, normalizedEmail, password);
+      try { accept(await api.me()); } catch { accept(created); }
+    } catch (failure) { setError(authError(failure)); throw new Error(authError(failure)); }
+    finally { mutation.current = false; }
+  };
   const logout = async () => { await signOut(auth); setProfile(null); setIdentity(null); setError(null); };
-  return <Context.Provider value={{ profile, identity, loading, error, login, register, logout, retry }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ profile, identity, loading, error, login, register, sendRegistrationOtp, completeRegistrationWithOtp, logout, retry }}>{children}</Context.Provider>;
 }
 
 export function useSession() { const value = useContext(Context); if (!value) throw new Error('SessionProvider is required'); return value; }

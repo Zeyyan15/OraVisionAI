@@ -4,10 +4,10 @@
  * Registration Role Invariant:
  * Only 'patient' or 'dentist' roles are selectable.
  * 'admin' is strictly forbidden and never exposed.
- * Dentist registration is server-authoritative and enters 'pending verification' status.
+ * Email ownership is verified via a 6-digit Resend OTP before account creation.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Stethoscope, User as UserIcon, Check, Circle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -16,11 +16,13 @@ import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
+import { getPasswordRequirements } from '../../utils/password';
 
 export const RegisterPage: React.FC = () => {
-  const { register } = useAuth();
+  const { sendRegistrationOtp, completeRegistrationWithOtp } = useAuth();
   const navigate = useNavigate();
 
+  const [step, setStep] = useState<'details' | 'otp'>('details');
   const [role, setRole] = useState<'patient' | 'dentist'>('patient');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -28,32 +30,19 @@ export const RegisterPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const passwordRequirements = [
-    {
-      id: 'length',
-      label: 'At least 8 characters',
-      met: password.length >= 8,
-    },
-    {
-      id: 'uppercase',
-      label: 'One uppercase letter',
-      met: /[A-Z]/.test(password),
-    },
-    {
-      id: 'number',
-      label: 'One number',
-      met: /[0-9]/.test(password),
-    },
-    {
-      id: 'special',
-      label: 'One special character',
-      met: /[^A-Za-z0-9]/.test(password),
-    },
-  ];
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setTimeout(() => setResendCooldown((prev) => Math.max(0, prev - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendCooldown]);
 
+  const passwordRequirements = getPasswordRequirements(password);
   const isPasswordValid = passwordRequirements.every((r) => r.met);
   const passwordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
   const confirmPasswordError =
@@ -61,10 +50,11 @@ export const RegisterPage: React.FC = () => {
       ? 'Passwords do not match.'
       : undefined;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleDetailsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
     setErrorMessage(null);
+    setInfoMessage(null);
     setConfirmPasswordTouched(true);
 
     if (!firstName.trim() || !lastName.trim() || !email.trim()) {
@@ -83,16 +73,55 @@ export const RegisterPage: React.FC = () => {
     }
 
     setLoading(true);
-
     try {
-      const profile = await register(email, password, role, firstName, lastName);
+      const res = await sendRegistrationOtp(email, firstName, lastName);
+      setOtp('');
+      setResendCooldown(res.resend_cooldown_seconds || 45);
+      setInfoMessage(`We sent a 6-digit verification code to ${res.email}.`);
+      setStep('otp');
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Could not send verification code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    setErrorMessage(null);
+
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setErrorMessage('Please enter the 6-digit verification code sent to your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const profile = await completeRegistrationWithOtp(email, otp, password, role, firstName, lastName);
       if (profile.role === 'dentist') {
         navigate('/dentist/dashboard', { replace: true });
       } else {
         navigate('/patient/dashboard', { replace: true });
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Registration failed. Please check your inputs.');
+      setErrorMessage(err?.message || 'Verification failed. Please check the code and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (loading || resendCooldown > 0) return;
+    setErrorMessage(null);
+    setInfoMessage(null);
+    setLoading(true);
+    try {
+      const res = await sendRegistrationOtp(email, firstName, lastName);
+      setResendCooldown(res.resend_cooldown_seconds || 45);
+      setInfoMessage(`A new 6-digit code was sent to ${res.email}.`);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Could not resend verification code.');
     } finally {
       setLoading(false);
     }
@@ -101,16 +130,26 @@ export const RegisterPage: React.FC = () => {
   return (
     <AuthLayout>
           <div className="auth-form-heading">
-            <h1>Create your account</h1>
-            <p>Please fill in your details to get started.</p>
+            <h1>{step === 'details' ? 'Create your account' : 'Verify your email'}</h1>
+            <p>
+              {step === 'details'
+                ? 'Please fill in your details to get started.'
+                : `Enter the 6-digit code sent to ${email.trim()}.`}
+            </p>
           </div>
           {errorMessage && (
             <Alert variant="danger" className="auth-alert" onClose={() => setErrorMessage(null)}>
               {errorMessage}
             </Alert>
           )}
+          {infoMessage && !errorMessage && (
+            <Alert variant="info" className="auth-alert" onClose={() => setInfoMessage(null)}>
+              {infoMessage}
+            </Alert>
+          )}
 
-          <form onSubmit={handleSubmit} className="auth-form auth-register-form" aria-busy={loading}>
+          {step === 'details' ? (
+          <form onSubmit={handleDetailsSubmit} className="auth-form auth-register-form" aria-busy={loading}>
           <fieldset className="auth-role-fieldset" disabled={loading}>
             <legend className="sr-only">I'm joining as a</legend>
             <div className="auth-role-options">
@@ -221,9 +260,57 @@ export const RegisterPage: React.FC = () => {
               className="auth-submit"
               loading={loading}
             >
-              {loading ? 'Creating your account...' : 'Create account'}
+              {loading ? 'Sending verification code...' : 'Continue'}
             </Button>
           </form>
+          ) : (
+          <form onSubmit={handleOtpSubmit} className="auth-form" aria-busy={loading}>
+            <Input
+              label="6-Digit Verification Code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+              className="auth-otp-input"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="000000"
+              disabled={loading}
+            />
+
+            <Button
+              type="submit"
+              className="auth-submit"
+              loading={loading}
+            >
+              {loading ? 'Verifying & creating account...' : 'Verify & create account'}
+            </Button>
+
+            <div className="auth-inline-actions">
+              <button
+                type="button"
+                className="auth-text-action"
+                onClick={() => {
+                  setStep('details');
+                  setErrorMessage(null);
+                  setInfoMessage(null);
+                }}
+                disabled={loading}
+              >
+                ← Edit details
+              </button>
+              <button
+                type="button"
+                className="auth-text-action"
+                onClick={handleResendOtp}
+                disabled={loading || resendCooldown > 0}
+              >
+                {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
+              </button>
+            </div>
+          </form>
+          )}
 
           <div className="auth-switch-account">
             Already have an account? <Link to="/login">Sign in</Link>

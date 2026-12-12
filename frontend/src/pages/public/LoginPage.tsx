@@ -96,6 +96,12 @@ export const LoginPage: React.FC = () => {
               disabled={loading}
             />
 
+            <div className="auth-forgot-row">
+              <Link to="/forgot-password" className="auth-forgot-link">
+                Forgot password?
+              </Link>
+            </div>
+
             <Button
               type="submit"
               className="auth-submit"

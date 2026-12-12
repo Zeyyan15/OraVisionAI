@@ -96,6 +96,15 @@ class Settings(BaseSettings):
     llm_groq_backup_model: str = "openai/gpt-oss-20b"  # empty to disable
     llm_timeout_seconds: float = 60.0
 
+    # --- Email / OTP Verification (Resend) ------------------------------------
+
+    resend_api_key: SecretStr = SecretStr("")
+    resend_from_email: str = "OraVisionAI <onboarding@resend.dev>"
+    otp_expiry_seconds: int = 600
+    otp_resend_cooldown_seconds: int = 45
+    otp_max_attempts: int = 5
+    password_reset_token_expiry_seconds: int = 600
+
     # --- Stream ---------------------------------------------------------------
 
     stream_api_key: str = ""

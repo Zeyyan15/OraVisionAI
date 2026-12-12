@@ -191,6 +191,8 @@ class InMemoryRateLimiter:
         "image_upload": (20, 60),    # File Uploads
         "report_ops": (15, 60),      # Report Generation & PDF Download
         "identity_read": (60, 60),   # Identity & User Profile Reads
+        "otp_send": (5, 60),         # OTP email issuance
+        "otp_verify": (10, 60),      # OTP verification & password reset
         "default": (120, 60),        # Baseline API Defense
     }
 

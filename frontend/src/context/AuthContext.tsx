@@ -19,7 +19,13 @@ import {
   updateProfile as updateFirebaseProfile,
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
-import { getCurrentUserProfile, syncUserProfile } from '../api/endpoints';
+import {
+  getCurrentUserProfile,
+  OtpSentResponse,
+  sendRegistrationOtp as sendRegistrationOtpApi,
+  syncUserProfile,
+  verifyRegistrationOtp as verifyRegistrationOtpApi,
+} from '../api/endpoints';
 import { ApiError } from '../api/errors';
 import { UserResponse } from '../types/api';
 
@@ -30,6 +36,15 @@ export interface AuthContextType {
   error: string | null;
   login: (email: string, pass: string) => Promise<UserResponse>;
   register: (email: string, pass: string, role: 'patient' | 'dentist', firstName: string, lastName: string) => Promise<UserResponse>;
+  sendRegistrationOtp: (email: string, firstName?: string, lastName?: string) => Promise<OtpSentResponse>;
+  completeRegistrationWithOtp: (
+    email: string,
+    otp: string,
+    pass: string,
+    role: 'patient' | 'dentist',
+    firstName: string,
+    lastName: string,
+  ) => Promise<UserResponse>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<UserResponse | null>;
 }
@@ -131,6 +146,54 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const sendRegistrationOtp = async (
+    email: string,
+    firstName?: string,
+    lastName?: string,
+  ): Promise<OtpSentResponse> => {
+    setError(null);
+    return await sendRegistrationOtpApi({
+      email: email.trim(),
+      first_name: firstName?.trim(),
+      last_name: lastName?.trim(),
+    });
+  };
+
+  const completeRegistrationWithOtp = async (
+    email: string,
+    otp: string,
+    pass: string,
+    requestedRole: 'patient' | 'dentist',
+    firstName: string,
+    lastName: string,
+  ): Promise<UserResponse> => {
+    isRegisteringRef.current = true;
+    setLoading(true);
+    setError(null);
+    try {
+      const normalizedEmail = email.trim();
+      const createdProfile = await verifyRegistrationOtpApi({
+        email: normalizedEmail,
+        otp: otp.trim(),
+        password: pass,
+        role: requestedRole,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+      });
+      const cred = await signInWithEmailAndPassword(auth, normalizedEmail, pass);
+      setFirebaseUser(cred.user);
+      const profile = (await fetchProfile(true)) || createdProfile;
+      setUserProfile(profile);
+      return profile;
+    } catch (err: any) {
+      setError(err?.message || 'Verification failed.');
+      throw err;
+    } finally {
+      isRegisteringRef.current = false;
+      setLoading(false);
+    }
+  };
+
   const logout = async () => {
     setLoading(true);
     try {
@@ -151,6 +214,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       error,
       login,
       register,
+      sendRegistrationOtp,
+      completeRegistrationWithOtp,
       logout,
       refreshProfile: fetchProfile,
     }),

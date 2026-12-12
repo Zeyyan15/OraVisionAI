@@ -23,6 +23,7 @@ import { AdminShell } from '../components/layout/AdminShell';
 import { LandingPage } from '../pages/public/LandingPage';
 import { LoginPage } from '../pages/public/LoginPage';
 import { RegisterPage } from '../pages/public/RegisterPage';
+import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage';
 import { UnauthorizedPage } from '../pages/public/UnauthorizedPage';
 import { DeactivatedPage } from '../pages/public/DeactivatedPage';
 import { NotFoundPage } from '../pages/public/NotFoundPage';
@@ -74,6 +75,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
         <Route path="/deactivated" element={<DeactivatedPage />} />
       </Route>

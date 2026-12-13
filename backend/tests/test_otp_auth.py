@@ -42,10 +42,11 @@ class OtpAuthEndpointsTests(unittest.TestCase):
         self.settings_patch = patch("app.api.auth.get_settings")
         mock_get_settings = self.settings_patch.start()
         fake_secret = MagicMock()
-        fake_secret.get_secret_value.return_value = "re_test_key_123"
+        fake_secret.get_secret_value.return_value = "test_app_password"
         mock_get_settings.return_value = types.SimpleNamespace(
-            resend_api_key=fake_secret,
-            resend_from_email="OraVisionAI <onboarding@resend.dev>",
+            smtp_username="sender@example.com",
+            smtp_password=fake_secret,
+            smtp_from_email="OraVisionAI <sender@example.com>",
             otp_expiry_seconds=600,
             otp_resend_cooldown_seconds=45,
             otp_max_attempts=5,
@@ -211,27 +212,28 @@ class OtpAuthEndpointsTests(unittest.TestCase):
         )
         self.assertEqual(reuse_res.status_code, 400)
 
-    def test_send_otp_email_posts_to_resend_api(self):
+    def test_send_otp_email_sends_over_smtp(self):
         import asyncio
 
-        fake_response = types.SimpleNamespace(status_code=200, text='{"id":"email_123"}')
-        fake_client = MagicMock()
-        fake_client.post = AsyncMock(return_value=fake_response)
-        fake_client_cm = MagicMock()
-        fake_client_cm.__aenter__ = AsyncMock(return_value=fake_client)
-        fake_client_cm.__aexit__ = AsyncMock(return_value=False)
-
         fake_secret = MagicMock()
-        fake_secret.get_secret_value.return_value = "re_live_test"
+        fake_secret.get_secret_value.return_value = "test_app_password"
         fake_settings = types.SimpleNamespace(
-            resend_api_key=fake_secret,
-            resend_from_email="OraVisionAI <noreply@oravision.test>",
+            smtp_host="smtp.example.test",
+            smtp_port=587,
+            smtp_username="sender@example.com",
+            smtp_password=fake_secret,
+            smtp_from_email="OraVisionAI <sender@example.com>",
+            smtp_use_tls=True,
             otp_expiry_seconds=600,
         )
 
+        fake_smtp = MagicMock()
+        fake_smtp_cm = MagicMock()
+        fake_smtp_cm.__enter__.return_value = fake_smtp
+        fake_smtp_cm.__exit__.return_value = False
         with (
             patch("app.services.email_service.get_settings", return_value=fake_settings),
-            patch("app.services.email_service.httpx.AsyncClient", return_value=fake_client_cm),
+            patch("app.services.email_service.smtplib.SMTP", return_value=fake_smtp_cm),
         ):
             asyncio.run(
                 send_otp_email(
@@ -242,17 +244,12 @@ class OtpAuthEndpointsTests(unittest.TestCase):
                 )
             )
 
-        fake_client.post.assert_awaited_once()
-        _, kwargs = fake_client.post.call_args
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer re_live_test")
-        self.assertEqual(kwargs["json"]["to"], ["jane@example.com"])
-        self.assertIn("482913", kwargs["json"]["html"])
-        self.assertIn('src="cid:oravision-logo"', kwargs["json"]["html"])
-        self.assertEqual(len(kwargs["json"]["attachments"]), 1)
-        self.assertEqual(kwargs["json"]["attachments"][0]["content_id"], "oravision-logo")
-        self.assertEqual(kwargs["json"]["attachments"][0]["filename"], "logo.png")
-        self.assertTrue(len(kwargs["json"]["attachments"][0]["content"]) > 100)
-        self.assertNotIn("<script>", kwargs["json"]["html"])
+        fake_smtp.login.assert_called_once_with("sender@example.com", "test_app_password")
+        message = fake_smtp.send_message.call_args.args[0]
+        self.assertEqual(message["To"], "jane@example.com")
+        self.assertIn("482913", message.as_string())
+        self.assertIn("oravision-logo", message.as_string())
+        self.assertIn("&lt;script&gt;", message.as_string())
 
 
 if __name__ == "__main__":

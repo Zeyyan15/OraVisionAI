@@ -4,7 +4,7 @@
  * Registration Role Invariant:
  * Only 'patient' or 'dentist' roles are selectable.
  * 'admin' is strictly forbidden and never exposed.
- * Email ownership is verified via a 6-digit Resend OTP before account creation.
+ * Email ownership is verified via a 6-digit OTP before account creation.
  */
 
 import React, { useEffect, useState } from 'react';

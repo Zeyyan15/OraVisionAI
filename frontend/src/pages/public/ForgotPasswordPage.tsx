@@ -1,7 +1,7 @@
 /**
  * OraVisionAI — Forgot Password & Reset Page
  *
- * 3-step Resend OTP password reset flow:
+ * 3-step email OTP password reset flow:
  * 1. Request a 6-digit OTP by email
  * 2. Verify the 6-digit OTP to obtain a single-use reset token
  * 3. Set and confirm a new password meeting all security requirements

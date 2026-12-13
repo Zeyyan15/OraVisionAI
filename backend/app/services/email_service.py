@@ -1,27 +1,23 @@
-"""
-OraVisionAI — Transactional Email Service (Resend API)
-
-Sends one-time verification codes (OTPs) for account registration and password reset
-via Resend's HTTPS REST API.
-"""
+"""OraVisionAI transactional email service using authenticated SMTP."""
 
 from __future__ import annotations
 
+import asyncio
 import base64
+from email.message import EmailMessage
 from functools import lru_cache
 import html
 import logging
 from pathlib import Path
+import smtplib
 from typing import Any, Dict, List, Literal, Optional
 
-import httpx
 from fastapi import status
 
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-RESEND_API_URL = "https://api.resend.com/emails"
 LOGO_CID = "oravision-logo"
 _LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "logo.png"
 OtpPurpose = Literal["register", "password_reset"]
@@ -138,21 +134,22 @@ async def send_otp_email(
     purpose: OtpPurpose,
     recipient_name: Optional[str] = None,
 ) -> None:
-    """Send an OTP verification email through the Resend REST API."""
+    """Send an OTP verification email through authenticated SMTP."""
     settings = get_settings()
-    api_key = settings.resend_api_key.get_secret_value().strip()
-    from_email = settings.resend_from_email.strip()
+    username = settings.smtp_username.strip()
+    password = settings.smtp_password.get_secret_value().strip()
+    from_email = settings.smtp_from_email.strip() or username
 
-    if not api_key:
-        logger.warning("RESEND_API_KEY is not configured; cannot send %s OTP email.", purpose)
+    if not username or not password:
+        logger.warning("SMTP credentials are not configured; cannot send %s OTP email.", purpose)
         raise EmailServiceError(
-            "Email verification service is not configured on this server. Please set RESEND_API_KEY.",
+            "Email verification service is not configured on this server. Please set SMTP_USERNAME and SMTP_PASSWORD.",
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
     if not from_email:
         raise EmailServiceError(
-            "Sender email address is not configured on this server. Please set RESEND_FROM_EMAIL.",
+            "Sender email address is not configured on this server. Please set SMTP_FROM_EMAIL or SMTP_USERNAME.",
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
@@ -166,58 +163,52 @@ async def send_otp_email(
         has_inline_logo=bool(logo_b64),
     )
 
-    payload: Dict[str, Any] = {
-        "from": from_email,
-        "to": [to_email],
-        "subject": content["subject"],
-        "html": content["html"],
-        "text": content["text"],
-    }
-    if logo_b64:
-        attachments: List[Dict[str, str]] = [
-            {
-                "content": logo_b64,
-                "filename": "logo.png",
-                "content_id": LOGO_CID,
-            }
-        ]
-        payload["attachments"] = attachments
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
-
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.post(RESEND_API_URL, json=payload, headers=headers)
-    except httpx.RequestError as exc:
-        logger.error("Network error calling Resend API: %s", exc)
+        message = EmailMessage()
+        message["From"] = from_email
+        message["To"] = to_email
+        message["Subject"] = content["subject"]
+        message.set_content(content["text"])
+        message.add_alternative(content["html"], subtype="html")
+        if logo_b64:
+            html_part = message.get_payload()[-1]
+            html_part.add_related(
+                base64.b64decode(logo_b64),
+                maintype="image",
+                subtype="png",
+                cid=f"<{LOGO_CID}>",
+            )
+
+        await asyncio.to_thread(
+            _send_smtp_message,
+            settings.smtp_host,
+            settings.smtp_port,
+            username,
+            password,
+            message,
+            settings.smtp_use_tls,
+        )
+    except (OSError, smtplib.SMTPException) as exc:
+        logger.error("SMTP delivery failed for purpose=%s: %s", purpose, exc)
         raise EmailServiceError(
             "Could not reach the email delivery service. Please try again shortly.",
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    if response.status_code >= 400:
-        detail_hint = ""
-        try:
-            body = response.json()
-            if isinstance(body, dict) and body.get("message"):
-                detail_hint = str(body["message"])
-        except Exception:
-            pass
-        logger.error(
-            "Resend API rejected email (%s) for purpose=%s: %s",
-            response.status_code,
-            purpose,
-            detail_hint or response.text[:300],
-        )
-        # Surface actionable error for Resend sandbox/domain restrictions without leaking secrets.
-        if response.status_code == 403 and "testing emails" in detail_hint.lower():
-            raise EmailServiceError(
-                "Resend test sender can only send to your verified Resend email. Verify a domain in Resend to email other addresses.",
-                status_code=status.HTTP_502_BAD_GATEWAY,
-            )
-        raise EmailServiceError(
-            "Failed to send verification email. Please verify your email address or try again shortly.",
-            status_code=status.HTTP_502_BAD_GATEWAY,
-        )
+
+def _send_smtp_message(
+    host: str,
+    port: int,
+    username: str,
+    password: str,
+    message: EmailMessage,
+    use_tls: bool,
+) -> None:
+    """Blocking SMTP send, executed in a worker thread by the async API."""
+    with smtplib.SMTP(host, port, timeout=20) as server:
+        server.ehlo()
+        if use_tls:
+            server.starttls()
+            server.ehlo()
+        server.login(username, password)
+        server.send_message(message)

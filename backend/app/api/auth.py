@@ -3,8 +3,8 @@ OraVisionAI — Authentication API Endpoints
 
 Provides endpoints for:
 - Inspecting authenticated user identity (/api/auth/me)
-- Email OTP registration verification via Resend (/api/auth/register/*)
-- Email OTP password reset & new password confirmation via Resend (/api/auth/password-reset/*)
+- Email OTP registration verification via SMTP (/api/auth/register/*)
+- Email OTP password reset & new password confirmation via SMTP (/api/auth/password-reset/*)
 """
 
 from __future__ import annotations
@@ -49,12 +49,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-def _require_resend_configured() -> None:
+def _require_email_configured() -> None:
     settings = get_settings()
-    if not settings.resend_api_key.get_secret_value().strip():
+    if not settings.smtp_username.strip() or not settings.smtp_password.get_secret_value().strip():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Email verification service is not configured on this server. Please set RESEND_API_KEY.",
+            detail="Email verification service is not configured on this server. Please set SMTP_USERNAME and SMTP_PASSWORD.",
         )
 
 
@@ -84,7 +84,7 @@ async def send_registration_otp(
 ) -> OtpSentResponse:
     """Send a 6-digit email verification OTP before creating a new account."""
     await enforce_rate_limit(request, scope="otp_send")
-    _require_resend_configured()
+    _require_email_configured()
 
     email = payload.email
 
@@ -223,7 +223,7 @@ async def send_password_reset_otp(
 ) -> OtpSentResponse:
     """Send a 6-digit OTP to reset an existing account password."""
     await enforce_rate_limit(request, scope="otp_send")
-    _require_resend_configured()
+    _require_email_configured()
 
     settings = get_settings()
     email = payload.email

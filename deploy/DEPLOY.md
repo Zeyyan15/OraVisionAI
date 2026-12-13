@@ -41,6 +41,19 @@ cp api.env.example api.env  # fill in the values from your local backend/.env
 chmod 600 api.env
 ```
 
+For the current AI/OTP deployment, make sure `api.env` contains:
+
+- `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for OTP email delivery.
+- `HUGGINGFACE_TOKEN` from an account authorized for the gated
+  `Fertroll10/oral-lesions-multisource-classification` repository.
+- `SCREENING_MODEL_FOLDER=ViT-Large/pooled`.
+- `SCREENING_DECISION_THRESHOLD=0.85` and `SCREENING_MIN_MARGIN=0.15`.
+
+`api.env` is deliberately not committed. The token must be entered directly on
+the server. The container will download the official checkpoint into the
+persistent `hf_model_cache` volume on first startup; do not commit the 1.2 GB
+`model.safetensors` file to GitHub.
+
 If the repository is private, GitHub asks for a username and a personal access token instead of a password.
 
 ## 5. Start it
@@ -50,10 +63,19 @@ docker compose up -d --build
 docker compose logs -f api   # Ctrl+C to leave
 ```
 
+Apply database migrations after the new image is built:
+
+```bash
+docker compose exec api alembic upgrade head
+docker compose restart api
+docker compose logs -f api
+```
+
 The first build takes several minutes because TensorFlow and PyTorch are large.
 Then check `https://YOUR_API_DOMAIN/health`. It should answer `{"status":"healthy"}`.
 
-The database tables already exist in Supabase, so no migration is needed.
+The existing tables remain intact; the latest migration adds the per-image
+screening decision fields.
 
 Make your admin account:
 

@@ -12,7 +12,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # PyTorch for CPU only. The default Linux wheel bundles GPU libraries that add several GB.
-RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+RUN pip install "torch>=2.7.0" "torchvision>=0.22.0" --index-url https://download.pytorch.org/whl/cpu
 
 WORKDIR /srv/backend
 COPY backend/requirements.txt .

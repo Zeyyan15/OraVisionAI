@@ -229,7 +229,15 @@ class DentistAssessmentService:
 
         # Primary AI Prediction & Probabilities
         primary_pred: Optional[Dict[str, Any]] = None
-        if screening.ai_predictions:
+        primary_image = next(
+            (image for image in (screening.images or []) if image.is_primary),
+            (screening.images or [None])[0],
+        )
+        # Never expose a legacy seven-class result for an image whose current
+        # screening gate is healthy or uncertain. This also protects refreshes
+        # after a force-recompute from showing stale disease output.
+        gate_allows_classifier = primary_image is None or primary_image.screening_decision in (None, "unhealthy")
+        if screening.ai_predictions and gate_allows_classifier:
             pred = screening.ai_predictions[0]
             prob_items = []
             if getattr(pred, "probabilities", None):

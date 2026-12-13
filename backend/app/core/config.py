@@ -8,7 +8,7 @@ All secrets remain external to source code.
 from functools import lru_cache
 from typing import List
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -73,6 +73,20 @@ class Settings(BaseSettings):
     classifier_input_shape: str = "224x224x3"
     yolo_model_name: str = "OravisionAI_YOLO"
     yolo_model_version: str = "v1.0"
+
+    # Official pretrained four-class gate. The Hugging Face repository is
+    # gated, so HUGGINGFACE_TOKEN must belong to an account that accepted its
+    # terms before application startup can download the checkpoint.
+    screening_model_repo: str = "Fertroll10/oral-lesions-multisource-classification"
+    screening_model_folder: str = "ViT-Large/pooled"
+    screening_model_local_dir: str = "ai_models/screening_model"
+    screening_model_cache_dir: str = "ai_models/huggingface"
+    screening_model_name: str = "Fertroll10_OralLesion_EfficientNetB3"
+    screening_model_version: str = "pooled"
+    huggingface_token: SecretStr = SecretStr("")
+    screening_device: str = "auto"  # auto, cuda, cpu
+    screening_decision_threshold: float = Field(0.85, ge=0.5, le=1.0)
+    screening_min_margin: float = Field(0.15, ge=0.0, le=1.0)
 
     # --- Explainable AI (XAI) -------------------------------------------------
 

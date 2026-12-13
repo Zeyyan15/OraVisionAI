@@ -31,6 +31,14 @@ async def lifespan(app: FastAPI):
     logger.info("Environment: %s", settings.environment)
     logger.info("Debug mode: %s", settings.debug)
     initialize_firebase()
+    # The gate is intentionally loaded before accepting requests, rather than
+    # during a prediction. A load failure remains fail-closed at inference: no
+    # image can bypass directly to the seven-class classifier.
+    from app.services.oral_lesion_screening_service import OralLesionScreeningModel
+    if OralLesionScreeningModel.load() is None:
+        logger.warning(
+            "Pretrained oral-lesion screening model is unavailable; screening requests will be rejected until it is configured."
+        )
     yield
     from app.services.screening_workflow import workflows
     await workflows.shutdown()

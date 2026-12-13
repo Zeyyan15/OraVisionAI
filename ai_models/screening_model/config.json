@@ -1,0 +1,66 @@
+{
+  "architecture": "ViT-Large",
+  "model_type": "vit",
+  "vit_model_name": "vit_large_patch16_224",
+  "img_size": 224,
+  "num_classes": 4,
+  "classes": [
+    "benign_lesion",
+    "cancer",
+    "healthy",
+    "opmd"
+  ],
+  "preprocessing": {
+    "color": "RGB",
+    "resize": "longest side to img_size, aspect ratio preserved",
+    "pad": "zero-pad to img_size x img_size (albumentations PadIfNeeded, border_mode=0)",
+    "normalize_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "normalize_std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "pixel_scale": "divide by 255 before normalization (albumentations Normalize default)"
+  },
+  "screening_score": "p(opmd) + p(cancer) after softmax; suspicious if >= 0.5",
+  "condition": "pooled",
+  "training_sources": [
+    "internal",
+    "zenodo",
+    "kaggle_normal",
+    "mendeley"
+  ],
+  "excluded_source": null,
+  "seed": 45,
+  "selection": "highest validation macro-F1 among seeds 42-46 for this architecture and condition",
+  "validation_macro_f1": 0.6505,
+  "checkpoint_epoch": 21,
+  "retrain_epochs": 50,
+  "hyperparameters": {
+    "dropout_rate": 0.2995268644757169,
+    "finetune_lr": 3.786373757578342e-06,
+    "multiplier": 10,
+    "warmup_epochs": 5
+  },
+  "reported_evaluation": {
+    "pooled_test": {
+      "n_images": 1209,
+      "accuracy": 0.6294,
+      "weighted_f1": 0.6241,
+      "macro_f1_present_classes": 0.6085,
+      "balanced_accuracy": 0.5999,
+      "top2_accuracy": 0.8627,
+      "top3_accuracy": 0.9744,
+      "binary_f1": 0.7289,
+      "binary_sensitivity": 0.7344,
+      "binary_specificity": 0.6636,
+      "binary_roc_auc": 0.7615
+    }
+  },
+  "source_checkpoint_sha256": "344f352942aa5f248006c311485f273b25707a7c08ffe7ecf6a39c57d1531061",
+  "safetensors_sha256": "a3bfe4ef7ea71db9b9eb9014b1a6d25f22f346174f0c72f06b00036010e8b676"
+}

@@ -12,10 +12,14 @@ services:
       AI_MODEL_DIR: /srv/ai_models
       CLASSIFIER_MODEL_PATH: /srv/ai_models/best_7teeth_efficientnetb0_verified.keras
       YOLO_MODEL_PATH: /srv/ai_models/oravisionai_yolo.pt
+      SCREENING_MODEL_CACHE_DIR: /srv/ai_models/huggingface
+      SCREENING_MODEL_LOCAL_DIR: /srv/ai_models/screening_model
     restart: unless-stopped
     # Reachable only through Caddy, never directly from the internet.
     expose:
       - "8000"
+    volumes:
+      - hf_model_cache:/srv/ai_models/huggingface
 
   caddy:
     image: caddy:2
@@ -33,3 +37,4 @@ services:
 
 volumes:
   caddy_data:
+  hf_model_cache:

@@ -49,6 +49,9 @@ export interface ScreeningImageResponse {
   image_height?: number | null;
   image_sha256?: string | null;
   is_primary: boolean;
+  screening_decision?: 'healthy' | 'unhealthy' | 'uncertain' | null;
+  screening_confidence?: number | null;
+  screening_probabilities?: Record<string, number> | null;
   created_at: string;
 }
 

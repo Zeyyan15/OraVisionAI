@@ -44,8 +44,21 @@ async def _run(screening_id, patient_id, user_id, image, filename, mime, events)
         completed = 1
         emit("Image saved. Analysing the image for screening findings.")
         async with factory() as db:
-            await AIInferenceService.run_screening_inference(db, patient_id, screening_id)
+            inference = await AIInferenceService.run_screening_inference(db, patient_id, screening_id)
         completed = 2
+        decisions = [
+            getattr(getattr(item, "screening", None), "decision", None)
+            for item in (getattr(inference, "results", None) or [])
+        ]
+        # A healthy or uncertain gate result intentionally has no seven-class
+        # prediction, so XAI/risk/report stages that depend on it are skipped.
+        if decisions and all(decision != "unhealthy" for decision in decisions):
+            completed = 3
+            if any(decision == "uncertain" for decision in decisions):
+                emit("Unable to confidently assess this image. Please upload another intraoral image.", "completed")
+            else:
+                emit("Screening complete: HEALTHY. No disease classifier was run.", "completed")
+            return
         emit("Analysis ready. Creating your visual explanation.")
         # Optional outputs fail independently so the report includes everything
         # successfully produced, rather than hiding an otherwise valid analysis.

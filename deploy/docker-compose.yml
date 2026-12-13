@@ -20,6 +20,7 @@ services:
       - "8000"
     volumes:
       - hf_model_cache:/srv/ai_models/huggingface
+      - ../ai_models/screening_model:/srv/ai_models/screening_model:ro
 
   caddy:
     image: caddy:2

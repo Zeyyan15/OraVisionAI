@@ -55,9 +55,9 @@ For the current AI/OTP deployment, make sure `api.env` contains:
 - `SCREENING_DECISION_THRESHOLD=0.85` and `SCREENING_MIN_MARGIN=0.15`.
 
 `api.env` is deliberately not committed. The checkpoint is stored through Git
-LFS and is fetched by `git lfs pull` before the Docker build. The Hugging Face
-token remains configured as a fallback for a fresh deployment without the LFS
-artifact.
+LFS and is fetched by `git lfs pull` on the host. Compose mounts that host
+directory into the API container at runtime; it is intentionally excluded from
+the Docker image to avoid exhausting disk space during image export.
 
 If the repository is private, GitHub asks for a username and a personal access token instead of a password.
 

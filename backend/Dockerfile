@@ -22,7 +22,11 @@ COPY backend/app app
 COPY backend/alembic alembic
 COPY backend/alembic.ini .
 COPY backend/scripts scripts
-COPY ai_models /srv/ai_models
+# Keep the large ViT-Large checkpoint on the host (fetched with Git LFS) and
+# mount it into the container at runtime. Only the legacy model artifacts are
+# baked into the image.
+COPY ai_models/best_7teeth_efficientnetb0_verified.keras /srv/ai_models/best_7teeth_efficientnetb0_verified.keras
+COPY ai_models/oravisionai_yolo.pt /srv/ai_models/oravisionai_yolo.pt
 
 RUN useradd --create-home appuser && chown -R appuser /srv
 USER appuser

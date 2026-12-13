@@ -27,6 +27,10 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 # Firewall: SSH and web only. Port 8000 stays closed.
 ufw allow 22 && ufw allow 80 && ufw allow 443 && ufw --force enable
+
+# The ViT-Large checkpoint is stored in GitHub LFS.
+apt-get update && apt-get install -y git-lfs
+git lfs install
 ```
 
 ## 4. Put the code on the server
@@ -35,6 +39,7 @@ ufw allow 22 && ufw allow 80 && ufw allow 443 && ufw --force enable
 git clone https://github.com/Zeyyan15/OraVisionAI.git
 cd OraVisionAI
 git checkout Feat/UI        # or the branch you deploy
+git lfs pull                # fetch model.safetensors, not only its pointer
 cd deploy
 cp .env.example .env        # set API_DOMAIN
 cp api.env.example api.env  # fill in the values from your local backend/.env
@@ -49,10 +54,10 @@ For the current AI/OTP deployment, make sure `api.env` contains:
 - `SCREENING_MODEL_FOLDER=ViT-Large/pooled`.
 - `SCREENING_DECISION_THRESHOLD=0.85` and `SCREENING_MIN_MARGIN=0.15`.
 
-`api.env` is deliberately not committed. The token must be entered directly on
-the server. The container will download the official checkpoint into the
-persistent `hf_model_cache` volume on first startup; do not commit the 1.2 GB
-`model.safetensors` file to GitHub.
+`api.env` is deliberately not committed. The checkpoint is stored through Git
+LFS and is fetched by `git lfs pull` before the Docker build. The Hugging Face
+token remains configured as a fallback for a fresh deployment without the LFS
+artifact.
 
 If the repository is private, GitHub asks for a username and a personal access token instead of a password.
 
@@ -112,7 +117,7 @@ Register that email on the site first.
 ## Updating later
 
 ```bash
-cd OraVisionAI && git pull && cd deploy && docker compose up -d --build
+cd OraVisionAI && git pull && git lfs pull && cd deploy && docker compose up -d --build
 ```
 
 ## Safety

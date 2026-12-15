@@ -5,6 +5,7 @@
 
 export interface AppConfig {
   apiBaseUrl: string;
+  androidApkUrl: string;
   firebase: {
     apiKey: string;
     authDomain: string;
@@ -17,6 +18,8 @@ export interface AppConfig {
 
 export const env: AppConfig = {
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
+  // Host the signed APK at this URL (Vercel public asset or an object-storage URL).
+  androidApkUrl: import.meta.env.VITE_ANDROID_APK_URL || '/downloads/oravisionai.apk',
   firebase: {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'oravision-ai.firebaseapp.com',

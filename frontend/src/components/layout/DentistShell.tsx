@@ -13,6 +13,7 @@ import { useDentist } from '../../hooks/useDentist';
 
 export const DentistShell: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const { isPending, isRejected } = useDentist();
 
   return (
@@ -25,7 +26,7 @@ export const DentistShell: React.FC = () => {
       </a>
       <Header onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
       <div className="flex flex-1">
-        <Sidebar role="dentist" isOpen={sidebarOpen} />
+        <Sidebar role="dentist" isOpen={sidebarOpen} collapsed={sidebarCollapsed} onToggleCollapsed={() => setSidebarCollapsed((prev) => !prev)} />
         <main id="main-content" className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full space-y-6">
           {isPending && (
             <Alert

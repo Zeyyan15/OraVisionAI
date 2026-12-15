@@ -9,6 +9,7 @@ import { Sidebar } from './Sidebar';
 
 export const AdminShell: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -20,7 +21,7 @@ export const AdminShell: React.FC = () => {
       </a>
       <Header onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
       <div className="flex flex-1">
-        <Sidebar role="admin" isOpen={sidebarOpen} />
+        <Sidebar role="admin" isOpen={sidebarOpen} collapsed={sidebarCollapsed} onToggleCollapsed={() => setSidebarCollapsed((prev) => !prev)} />
         <main id="main-content" className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
           <Outlet />
         </main>

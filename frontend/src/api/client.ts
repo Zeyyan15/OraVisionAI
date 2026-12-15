@@ -136,15 +136,18 @@ export class ApiClient {
     // Handle HTTP 422 Unprocessable Entity
     if (response.status === 422) {
       let errorList: ValidationErrorItem[] = [];
+      let validationMessage = 'Validation failed on request parameters or body.';
       try {
         const errJson = await response.json();
         if (Array.isArray(errJson?.detail)) {
           errorList = errJson.detail;
+        } else if (typeof errJson?.detail === 'string') {
+          validationMessage = errJson.detail;
         }
       } catch {
         // unparseable
       }
-      throw new ApiValidationError(errorList, 'Validation failed on request parameters or body.');
+      throw new ApiValidationError(errorList, validationMessage);
     }
 
     // General HTTP 4xx/5xx Error

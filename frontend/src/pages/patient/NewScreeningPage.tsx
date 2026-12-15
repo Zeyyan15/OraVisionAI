@@ -39,6 +39,7 @@ export const NewScreeningPage: React.FC = () => {
     isUploading,
     isInferencing,
     error,
+    clearError,
   } = useScreening();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -46,6 +47,7 @@ export const NewScreeningPage: React.FC = () => {
   const [createdScreeningId, setCreatedScreeningId] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [imageValidationMessage, setImageValidationMessage] = useState<string | null>(null);
 
   const handleRunAI = async () => {
     if (!createdScreeningId) return;
@@ -83,6 +85,7 @@ export const NewScreeningPage: React.FC = () => {
     if (!uploadRes) {
       return;
     }
+    setImageValidationMessage(uploadRes.image_validation_message || 'Image verified as a valid intraoral/dental photograph.');
     setStep(3);
 
     // 2. Run Inference
@@ -95,6 +98,16 @@ export const NewScreeningPage: React.FC = () => {
       await deleteSession(createdScreeningId);
     }
     navigate('/patient/dashboard');
+  };
+
+  const operationMessage = actionError || error?.message || 'An unexpected error occurred.';
+  const isImageValidationNotice = Boolean(
+    operationMessage.startsWith('Invalid Image:') || operationMessage.startsWith('Unable to verify this image.'),
+  );
+  const handleChooseAnotherImage = () => {
+    clearError();
+    setActionError(null);
+    setSelectedFile(null);
   };
 
   return (
@@ -187,11 +200,27 @@ export const NewScreeningPage: React.FC = () => {
 
       {/* Error Notices */}
       {(actionError || error) && (
-        <Alert variant='danger' title='Operation Notice'>
-          <div className='flex items-center gap-2'>
-            <AlertCircle className='h-4 w-4 shrink-0' />
-            <span>{actionError || error?.message || 'An unexpected error occurred.'}</span>
-          </div>
+        <Alert
+          variant={isImageValidationNotice ? 'info' : 'danger'}
+          title={isImageValidationNotice ? 'Please choose an intraoral photo' : 'Operation Notice'}
+        >
+          {isImageValidationNotice ? (
+            <div className='space-y-3'>
+              <p>
+                {operationMessage.startsWith('Invalid Image:')
+                  ? 'That photo does not appear to show the inside of the mouth. Please choose a clear image showing teeth, gums, tongue, or oral mucosa.'
+                  : 'We could not confidently verify this photo. Please choose a clearer, well-lit intraoral image.'}
+              </p>
+              <Button type='button' variant='outline' size='sm' onClick={handleChooseAnotherImage}>
+                Choose another image
+              </Button>
+            </div>
+          ) : (
+            <div className='flex items-center gap-2'>
+              <AlertCircle className='h-4 w-4 shrink-0' />
+              <span>{operationMessage}</span>
+            </div>
+          )}
         </Alert>
       )}
 
@@ -327,7 +356,7 @@ export const NewScreeningPage: React.FC = () => {
             </h3>
             <p className='text-xs text-slate-500 leading-relaxed'>
               {isInferencing
-                ? 'Your photograph is being analyzed. Please keep this page open.'
+                ? `${imageValidationMessage || 'Your photograph has been verified as intraoral.'} Your photograph is being analyzed. Please keep this page open.`
                 : 'You can retry analysis or open your screening session. If your photograph is unavailable, upload it again after the storage connection is restored.'}
             </p>
             {isInferencing ? <div className='flex items-center justify-center gap-2 pt-2 text-xs font-semibold text-clinical-700' role='status'>

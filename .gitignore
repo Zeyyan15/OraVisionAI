@@ -36,6 +36,7 @@ serviceAccountKey*.json
 # AI/model files
 # Production models are intentionally tracked for the project.
 # Do not add secrets or private credentials here.
+backend/ai_models/
 
 # Uploaded/generated files
 storage/*

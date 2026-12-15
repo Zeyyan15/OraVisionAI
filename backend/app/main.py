@@ -39,6 +39,11 @@ async def lifespan(app: FastAPI):
         logger.warning(
             "Pretrained oral-lesion screening model is unavailable; screening requests will be rejected until it is configured."
         )
+    from app.services.siglip_validation_service import SigLIP2ImageValidator
+    if SigLIP2ImageValidator.load() is None:
+        logger.warning(
+            "SigLIP 2 image validator is unavailable; image uploads will be rejected until it is configured."
+        )
     yield
     from app.services.screening_workflow import workflows
     await workflows.shutdown()

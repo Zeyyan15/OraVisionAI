@@ -52,6 +52,8 @@ export interface ScreeningImageResponse {
   screening_decision?: 'healthy' | 'unhealthy' | 'uncertain' | null;
   screening_confidence?: number | null;
   screening_probabilities?: Record<string, number> | null;
+  image_validation_status?: 'accepted' | 'rejected' | 'uncertain' | null;
+  image_validation_message?: string | null;
   created_at: string;
 }
 

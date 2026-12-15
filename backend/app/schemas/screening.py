@@ -41,6 +41,8 @@ class ScreeningImageResponse(BaseModel):
     screening_decision: Optional[Literal['healthy', 'unhealthy', 'uncertain']] = None
     screening_confidence: Optional[float] = None
     screening_probabilities: Optional[Dict[str, float]] = None
+    image_validation_status: Optional[Literal['accepted', 'rejected', 'uncertain']] = None
+    image_validation_message: Optional[str] = None
     created_at: datetime.datetime
 
     model_config = ConfigDict(from_attributes=True)

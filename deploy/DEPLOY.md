@@ -48,11 +48,13 @@ chmod 600 api.env
 
 For the current AI/OTP deployment, make sure `api.env` contains:
 
-- `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for OTP email delivery.
+- `SMTP_USERNAME`, `SMTP_PASSWORD`, and the Gmail SMTP settings for OTP email delivery. Use a Google App Password, not the normal Gmail password.
 - `HUGGINGFACE_TOKEN` from an account authorized for the gated
   `Fertroll10/oral-lesions-multisource-classification` repository.
 - `SCREENING_MODEL_FOLDER=ViT-Large/pooled`.
 - `SCREENING_DECISION_THRESHOLD=0.85` and `SCREENING_MIN_MARGIN=0.15`.
+- `SIGLIP_MODEL_REPO=google/siglip2-base-patch16-224`, plus its configurable
+  acceptance threshold and margin.
 
 `api.env` is deliberately not committed. The checkpoint is stored through Git
 LFS and is fetched by `git lfs pull` on the host. Compose mounts that host

@@ -6,6 +6,7 @@ screening details, soft deletion, AI diagnostic inference execution, XAI explana
 and clinical report generation.
 """
 
+import asyncio
 import logging
 import uuid
 from typing import Annotated, Optional, Literal
@@ -49,6 +50,7 @@ from app.services.screening_service import ScreeningService
 from app.services.storage_service import StorageService
 from app.services.xai_service import XAIService
 from app.services.screening_workflow import workflows, CANCELLED
+from app.services.siglip_validation_service import SigLIP2ImageValidator
 from app.schemas.screening import ScreeningWorkflowResponse
 
 router = APIRouter(
@@ -77,10 +79,17 @@ async def start_screening_workflow(
     image = await file.read()
     try:
         StorageService.validate_image_file(image, file.filename or 'oral.jpg', file.content_type or 'image/jpeg')
+        validation = await asyncio.to_thread(SigLIP2ImageValidator.validate, image)
+        if validation.status != "accepted":
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=validation.message)
         state = workflows.start(screening_id, screening.patient_id, current_user.id, image, file.filename or 'oral.jpg', file.content_type or 'image/jpeg')
         return ScreeningWorkflowResponse(**state)
+    except HTTPException:
+        raise
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
 
 
 @router.get('/{screening_id}/workflow', response_model=ScreeningWorkflowResponse)
@@ -224,6 +233,12 @@ async def upload_screening_image(
 
     try:
         file_bytes = await file.read()
+        try:
+            validation = await asyncio.to_thread(SigLIP2ImageValidator.validate, file_bytes)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+        if validation.status != "accepted":
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=validation.message)
         image_record = await ScreeningService.attach_screening_image(
             db=db,
             patient_id=patient.id,
@@ -233,7 +248,10 @@ async def upload_screening_image(
             content_type=file.content_type or "image/jpeg",
             is_primary=is_primary,
         )
-        return ScreeningImageResponse.model_validate(image_record)
+        response = ScreeningImageResponse.model_validate(image_record)
+        response.image_validation_status = validation.status
+        response.image_validation_message = validation.message
+        return response
     except LookupError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     except ValueError as exc:

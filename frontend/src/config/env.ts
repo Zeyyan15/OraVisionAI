@@ -21,7 +21,7 @@ export const env: AppConfig = {
   // Host the signed APK at this URL (Vercel public asset or an object-storage URL).
   androidApkUrl:
     import.meta.env.VITE_ANDROID_APK_URL ||
-    'https://expo.dev/accounts/mursaleen2312132/projects/oravision-ai/builds/138fe39c-724f-4c43-91b5-b0b80f08d824',
+    'https://expo.dev/accounts/mursaleen2312132/projects/oravision-ai/builds/56891a13-35af-4dd6-8a60-d2871b3ce9c7',
   firebase: {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'demo-api-key',
     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'oravision-ai.firebaseapp.com',

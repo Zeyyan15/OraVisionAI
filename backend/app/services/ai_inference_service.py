@@ -467,9 +467,9 @@ class AIInferenceService:
                 results=cached_results,
             )
 
-        # 3. The four-class model is a fail-closed gate. The legacy classifier
+        # 3. The four-class model is a fail-closed gate when enabled. The legacy classifier
         # must not be loaded unless a screening result is confidently unhealthy.
-        if not OralLesionScreeningModel.is_available():
+        if settings.screening_gate_enabled and not OralLesionScreeningModel.is_available():
             raise RuntimeError(
                 "The pretrained oral-lesion screening model is unavailable; the seven-class classifier was not run."
             )
@@ -486,25 +486,32 @@ class AIInferenceService:
                 # Download image data
                 img_bytes = StorageService.download_screening_image(img.storage_path)
 
-                # The official pretrained four-class model always runs first.
-                screening_res = cls.screen_image(img_bytes)
-                img.screening_decision = screening_res.decision
-                img.screening_confidence = decimal.Decimal(str(screening_res.confidence))
-                img.screening_probabilities = screening_res.probabilities
+                # The official pretrained four-class model runs first when enabled.
+                screening_res: Optional[ScreeningDecisionResult] = None
+                if settings.screening_gate_enabled:
+                    screening_res = cls.screen_image(img_bytes)
+                    img.screening_decision = screening_res.decision
+                    img.screening_confidence = decimal.Decimal(str(screening_res.confidence))
+                    img.screening_probabilities = screening_res.probabilities
 
-                # Healthy and uncertain results stop here. In particular, the
-                # existing seven-class classifier and YOLO detector are not called.
-                if screening_res.decision != "unhealthy":
-                    image_results.append(
-                        ImageInferenceResult(
-                            screening_image_id=img.id,
-                            screening=screening_res,
-                            classification=None,
-                            detections=[],
-                            inference_duration_ms=None,
+                    # Healthy and uncertain results stop here. In particular, the
+                    # existing seven-class classifier and YOLO detector are not called.
+                    if screening_res.decision != "unhealthy":
+                        image_results.append(
+                            ImageInferenceResult(
+                                screening_image_id=img.id,
+                                screening=screening_res,
+                                classification=None,
+                                detections=[],
+                                inference_duration_ms=None,
+                            )
                         )
+                        continue
+                else:
+                    logger.warning(
+                        "Screening gate disabled for screening %s; running seven-class classifier directly.",
+                        screening_id,
                     )
-                    continue
 
                 if classifier_record is None:
                     classifier_record = await cls.get_or_create_ai_model_record(

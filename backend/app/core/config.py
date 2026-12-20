@@ -77,6 +77,7 @@ class Settings(BaseSettings):
     # Official pretrained four-class gate. The Hugging Face repository is
     # gated, so HUGGINGFACE_TOKEN must belong to an account that accepted its
     # terms before application startup can download the checkpoint.
+    screening_gate_enabled: bool = True
     screening_model_repo: str = "Fertroll10/oral-lesions-multisource-classification"
     screening_model_folder: str = "ViT-Large/pooled"
     screening_model_local_dir: str = "ai_models/screening_model"
@@ -85,8 +86,8 @@ class Settings(BaseSettings):
     screening_model_version: str = "pooled"
     huggingface_token: SecretStr = SecretStr("")
     screening_device: str = "auto"  # auto, cuda, cpu
-    screening_decision_threshold: float = Field(0.85, ge=0.5, le=1.0)
-    screening_min_margin: float = Field(0.15, ge=0.0, le=1.0)
+    screening_decision_threshold: float = Field(0.70, ge=0.5, le=1.0)
+    screening_min_margin: float = Field(0.10, ge=0.0, le=1.0)
 
     # SigLIP 2 zero-shot validation of uploaded images. These are relative
     # similarity scores, not calibrated probabilities.

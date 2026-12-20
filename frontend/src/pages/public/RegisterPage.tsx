@@ -16,6 +16,8 @@ import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
+import { AuthErrorDialog } from '../../components/ui/AuthErrorDialog';
+import { formatAuthError, FriendlyAuthError } from '../../utils/authErrors';
 import { getPasswordRequirements } from '../../utils/password';
 
 export const RegisterPage: React.FC = () => {
@@ -34,7 +36,7 @@ export const RegisterPage: React.FC = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<FriendlyAuthError | null>(null);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -53,22 +55,31 @@ export const RegisterPage: React.FC = () => {
   const handleDetailsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    setErrorMessage(null);
+    setAuthError(null);
     setInfoMessage(null);
     setConfirmPasswordTouched(true);
 
     if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      setErrorMessage('Please fill in all required registration fields.');
+      setAuthError({
+        title: 'Missing required details',
+        message: 'Please fill in your first name, last name, and email address.',
+      });
       return;
     }
 
     if (!isPasswordValid) {
-      setErrorMessage('Password must satisfy all 4 security requirements.');
+      setAuthError({
+        title: 'Password requirements not met',
+        message: 'Your password must satisfy all four security requirements before continuing.',
+      });
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
+      setAuthError({
+        title: 'Passwords do not match',
+        message: 'Please make sure your password and confirm password entries match.',
+      });
       return;
     }
 
@@ -80,7 +91,7 @@ export const RegisterPage: React.FC = () => {
       setInfoMessage(`We sent a 6-digit verification code to ${res.email}.`);
       setStep('otp');
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not send verification code. Please try again.');
+      setAuthError(formatAuthError(err, 'Could not send verification code. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -89,10 +100,13 @@ export const RegisterPage: React.FC = () => {
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    setErrorMessage(null);
+    setAuthError(null);
 
     if (!/^\d{6}$/.test(otp.trim())) {
-      setErrorMessage('Please enter the 6-digit verification code sent to your email.');
+      setAuthError({
+        title: 'Invalid verification code',
+        message: 'Please enter the 6-digit verification code sent to your email.',
+      });
       return;
     }
 
@@ -105,7 +119,7 @@ export const RegisterPage: React.FC = () => {
         navigate('/patient/dashboard', { replace: true });
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Verification failed. Please check the code and try again.');
+      setAuthError(formatAuthError(err, 'Verification failed. Please check the code and try again.'));
     } finally {
       setLoading(false);
     }
@@ -113,7 +127,7 @@ export const RegisterPage: React.FC = () => {
 
   const handleResendOtp = async () => {
     if (loading || resendCooldown > 0) return;
-    setErrorMessage(null);
+    setAuthError(null);
     setInfoMessage(null);
     setLoading(true);
     try {
@@ -121,7 +135,7 @@ export const RegisterPage: React.FC = () => {
       setResendCooldown(res.resend_cooldown_seconds || 45);
       setInfoMessage(`A new 6-digit code was sent to ${res.email}.`);
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not resend verification code.');
+      setAuthError(formatAuthError(err, 'Could not resend verification code. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -129,6 +143,7 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <AuthLayout>
+          <AuthErrorDialog error={authError} onClose={() => setAuthError(null)} />
           <div className="auth-form-heading">
             <h1>{step === 'details' ? 'Create your account' : 'Verify your email'}</h1>
             <p>
@@ -137,12 +152,7 @@ export const RegisterPage: React.FC = () => {
                 : `Enter the 6-digit code sent to ${email.trim()}.`}
             </p>
           </div>
-          {errorMessage && (
-            <Alert variant="danger" className="auth-alert" onClose={() => setErrorMessage(null)}>
-              {errorMessage}
-            </Alert>
-          )}
-          {infoMessage && !errorMessage && (
+          {infoMessage && !authError && (
             <Alert variant="info" className="auth-alert" onClose={() => setInfoMessage(null)}>
               {infoMessage}
             </Alert>
@@ -293,7 +303,7 @@ export const RegisterPage: React.FC = () => {
                 className="auth-text-action"
                 onClick={() => {
                   setStep('details');
-                  setErrorMessage(null);
+                  setAuthError(null);
                   setInfoMessage(null);
                 }}
                 disabled={loading}

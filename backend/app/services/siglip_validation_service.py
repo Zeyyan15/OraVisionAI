@@ -23,12 +23,17 @@ logger = logging.getLogger(__name__)
 ValidationStatus = Literal["accepted", "rejected", "uncertain"]
 
 VALIDATION_LABELS: Tuple[str, ...] = (
-    "Clinical intraoral photograph showing human teeth, gums, tongue and oral mucosa.",
-    "Photograph of a beverage bottle or container.",
-    "Photograph of food.",
-    "Photograph of a human face.",
-    "Photograph of an outdoor landscape.",
-    "Photograph of an unrelated everyday object.",
+    "A photograph showing the human mouth or oral region, including lips, "
+    "teeth, gums, tongue, or oral tissues.",
+
+    "A photograph of a beverage bottle or container.",
+    "A photograph of food.",
+    "A photograph of a human face or portrait.",
+    "A photograph of an outdoor landscape.",
+    "A photograph of an unrelated everyday object.",
+    "A photograph of a dental model or artificial teeth.",
+    "A medical illustration or anatomical diagram.",
+    "A screenshot or document."
 )
 
 
@@ -94,7 +99,7 @@ class SigLIP2ImageValidator:
 
     @classmethod
     def validate(cls, image_bytes: bytes) -> ImageValidationResult:
-        """Classify the image against six descriptions and apply rejection logic."""
+        """Classify the image against nine descriptions and apply rejection logic."""
         model = cls.load()
         if model is None or cls._processor is None or cls._device is None:
             raise RuntimeError(
@@ -116,7 +121,7 @@ class SigLIP2ImageValidator:
             logits = output.logits_per_image[0]
 
         # SigLIP logits/scores are useful for ranking, but are not calibrated
-        # probabilities. Softmax is used only to normalize the six candidate
+        # probabilities. Softmax is used only to normalize the nine candidate
         # scores for comparison and thresholding; it is never presented as a
         # probability to the user.
         scores = torch.softmax(logits, dim=0).detach().cpu().numpy().astype(np.float64)

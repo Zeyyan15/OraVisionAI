@@ -20,6 +20,8 @@ import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
+import { AuthErrorDialog } from '../../components/ui/AuthErrorDialog';
+import { formatAuthError, FriendlyAuthError } from '../../utils/authErrors';
 import { getPasswordRequirements } from '../../utils/password';
 
 type ResetStep = 'email' | 'otp' | 'new_password' | 'done';
@@ -34,7 +36,7 @@ export const ForgotPasswordPage: React.FC = () => {
   const [confirmTouched, setConfirmTouched] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<FriendlyAuthError | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,11 +56,14 @@ export const ForgotPasswordPage: React.FC = () => {
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    setErrorMessage(null);
+    setAuthError(null);
     setInfoMessage(null);
 
     if (!email.trim()) {
-      setErrorMessage('Please enter your email address.');
+      setAuthError({
+        title: 'Email address required',
+        message: 'Please enter the email address associated with your account.',
+      });
       return;
     }
 
@@ -70,7 +75,7 @@ export const ForgotPasswordPage: React.FC = () => {
       setInfoMessage(res.message);
       setStep('otp');
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not send reset code. Please try again.');
+      setAuthError(formatAuthError(err, 'Could not send reset code. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -79,11 +84,14 @@ export const ForgotPasswordPage: React.FC = () => {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    setErrorMessage(null);
+    setAuthError(null);
     setInfoMessage(null);
 
     if (!/^\d{6}$/.test(otp.trim())) {
-      setErrorMessage('Please enter the 6-digit code sent to your email.');
+      setAuthError({
+        title: 'Invalid verification code',
+        message: 'Please enter the 6-digit code sent to your email.',
+      });
       return;
     }
 
@@ -94,7 +102,7 @@ export const ForgotPasswordPage: React.FC = () => {
       setInfoMessage('Code verified. Choose a new password below.');
       setStep('new_password');
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Invalid verification code. Please try again.');
+      setAuthError(formatAuthError(err, 'The verification code is invalid or has expired.'));
     } finally {
       setLoading(false);
     }
@@ -102,7 +110,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
   const handleResendOtp = async () => {
     if (loading || resendCooldown > 0) return;
-    setErrorMessage(null);
+    setAuthError(null);
     setInfoMessage(null);
     setLoading(true);
     try {
@@ -110,7 +118,7 @@ export const ForgotPasswordPage: React.FC = () => {
       setResendCooldown(res.resend_cooldown_seconds || 45);
       setInfoMessage('A new verification code has been sent if an account exists for that email.');
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not resend verification code.');
+      setAuthError(formatAuthError(err, 'Could not resend verification code.'));
     } finally {
       setLoading(false);
     }
@@ -119,17 +127,23 @@ export const ForgotPasswordPage: React.FC = () => {
   const handleConfirmPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    setErrorMessage(null);
+    setAuthError(null);
     setInfoMessage(null);
     setConfirmTouched(true);
 
     if (!isPasswordValid) {
-      setErrorMessage('Password must satisfy all 4 security requirements.');
+      setAuthError({
+        title: 'Password requirements not met',
+        message: 'Your new password must satisfy all four security requirements.',
+      });
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
+      setAuthError({
+        title: 'Passwords do not match',
+        message: 'Please make sure your new password and confirmation match.',
+      });
       return;
     }
 
@@ -143,7 +157,7 @@ export const ForgotPasswordPage: React.FC = () => {
       setInfoMessage(res.message);
       setStep('done');
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not update your password. Please try again.');
+      setAuthError(formatAuthError(err, 'Could not update your password. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -170,17 +184,13 @@ export const ForgotPasswordPage: React.FC = () => {
 
   return (
     <AuthLayout>
+      <AuthErrorDialog error={authError} onClose={() => setAuthError(null)} />
       <div className="auth-form-heading">
         <h1>{headings[step].title}</h1>
         <p>{headings[step].subtitle}</p>
       </div>
 
-      {errorMessage && (
-        <Alert variant="danger" className="auth-alert" onClose={() => setErrorMessage(null)}>
-          {errorMessage}
-        </Alert>
-      )}
-      {infoMessage && !errorMessage && (
+      {infoMessage && !authError && (
         <Alert
           variant={step === 'done' ? 'success' : 'info'}
           className="auth-alert"
@@ -234,7 +244,7 @@ export const ForgotPasswordPage: React.FC = () => {
               className="auth-text-action"
               onClick={() => {
                 setStep('email');
-                setErrorMessage(null);
+                setAuthError(null);
                 setInfoMessage(null);
               }}
               disabled={loading}

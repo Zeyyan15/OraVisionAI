@@ -27,6 +27,7 @@ import {
   verifyRegistrationOtp as verifyRegistrationOtpApi,
 } from '../api/endpoints';
 import { ApiError } from '../api/errors';
+import { formatAuthError } from '../utils/authErrors';
 import { UserResponse } from '../types/api';
 
 export interface AuthContextType {
@@ -104,8 +105,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return profile;
     } catch (err: any) {
-      const msg = err?.message || 'Login failed. Please check your credentials.';
-      setError(msg);
+      const friendly = formatAuthError(err, 'Login failed. Please check your credentials.');
+      setError(friendly.message);
       throw err;
     } finally {
       setLoading(false);
@@ -138,7 +139,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserProfile(profile);
       return profile;
     } catch (err: any) {
-      setError(err?.message || 'Registration failed.');
+      const friendly = formatAuthError(err, 'Registration failed.');
+      setError(friendly.message);
       throw err;
     } finally {
       isRegisteringRef.current = false;
@@ -186,7 +188,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserProfile(profile);
       return profile;
     } catch (err: any) {
-      setError(err?.message || 'Verification failed.');
+      const friendly = formatAuthError(err, 'Verification failed.');
+      setError(friendly.message);
       throw err;
     } finally {
       isRegisteringRef.current = false;

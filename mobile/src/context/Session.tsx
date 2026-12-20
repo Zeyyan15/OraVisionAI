@@ -23,13 +23,16 @@ const Context = createContext<SessionValue | null>(null);
 
 export function authError(error: unknown) {
   const code = (error as { code?: string })?.code;
-  if (['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password'].includes(code || '')) return 'The email or password is incorrect. Please try again.';
+  if (['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/user-not-found', 'auth/wrong-password'].includes(code || '')) return 'The email or password is incorrect. Please try again.';
   if (code === 'auth/email-already-in-use') return 'This email already has an account. Please sign in.';
   if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
   if (code === 'auth/weak-password') return 'Use a password with at least 6 characters.';
+  if (code === 'auth/user-disabled') return 'This account has been deactivated. Please contact the platform administrator.';
   if (code === 'auth/too-many-requests') return 'Too many attempts. Please wait a moment before trying again.';
   if (code === 'auth/network-request-failed') return 'Check your internet connection and try again.';
-  return error instanceof Error ? error.message : 'Unable to sign in. Please try again.';
+  const msg = error instanceof Error ? error.message : '';
+  if (msg && !/^firebase:/i.test(msg)) return msg;
+  return 'Unable to sign in. Please try again.';
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {

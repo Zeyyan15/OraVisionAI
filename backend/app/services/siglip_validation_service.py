@@ -153,4 +153,3 @@ class SigLIP2ImageValidator:
             top_score=round(top_score, 6),
             margin=round(margin, 6),
         )
-

@@ -159,6 +159,10 @@ export class ApiClient {
         errorDetail = errJson;
         if (typeof errJson.detail === 'string') {
           detailMsg = errJson.detail;
+        } else if (errJson.detail && typeof errJson.detail === 'object' && typeof errJson.detail.message === 'string') {
+          detailMsg = errJson.detail.reason
+            ? `${errJson.detail.message} (Detected: ${errJson.detail.reason})`
+            : errJson.detail.message;
         } else if (errJson.message) {
           detailMsg = errJson.message;
         }

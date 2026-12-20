@@ -52,6 +52,12 @@
       "expo-build-properties",
       "expo-font"
     ],
-    "scheme": "oravisionai"
+    "scheme": "oravisionai",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "7ab59f6a-fc87-43ac-ad85-4d0e012634b4"
+      }
+    }
   }
 }

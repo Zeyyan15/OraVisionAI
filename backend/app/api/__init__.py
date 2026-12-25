@@ -10,6 +10,7 @@ Aggregates and registers all domain-specific routers:
 - /api/screenings: Patient screenings, image uploads, AI inference, XAI explanations, & clinical reports
 - /api/xai: XAI methods catalog
 - /api/reports: Clinical report inspection & PDF document downloads
+- /api/knowledge: Patient precautions & approved-dentist clinical reference
 """
 
 from fastapi import APIRouter
@@ -20,6 +21,7 @@ from app.api.auth import router as auth_router
 from app.api.consultations import router as consultations_router
 from app.api.conversations import router as conversations_router
 from app.api.dentists import router as dentists_router
+from app.api.knowledge import router as knowledge_router
 from app.api.notifications import router as notifications_router
 from app.api.patients import router as patients_router
 from app.api.reports import router as reports_router
@@ -37,6 +39,7 @@ api_router.include_router(admin_router)
 api_router.include_router(screenings_router)
 api_router.include_router(xai_router)
 api_router.include_router(reports_router)
+api_router.include_router(knowledge_router)
 api_router.include_router(appointments_router)
 api_router.include_router(consultations_router)
 api_router.include_router(conversations_router)

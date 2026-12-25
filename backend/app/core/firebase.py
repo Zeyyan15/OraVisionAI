@@ -76,5 +76,56 @@ def verify_firebase_id_token(token: str) -> Dict[str, Any]:
     if app is None:
         raise RuntimeError("Firebase Admin SDK is not configured on this server.")
 
-    decoded_token = auth.verify_id_token(token, app=app, check_revoked=False)
+    # Allow a small difference between the server clock and Firebase's clock.
+    # Signature, issuer, audience, and expiry verification still run in the SDK.
+    decoded_token = auth.verify_id_token(
+        token, app=app, check_revoked=False, clock_skew_seconds=30
+    )
     return decoded_token
+
+
+def _require_firebase_app() -> firebase_admin.App:
+    app = get_firebase_app()
+    if app is None:
+        raise RuntimeError("Firebase Admin SDK is not configured on this server.")
+    return app
+
+
+def get_firebase_user_by_email(email: str) -> Optional[auth.UserRecord]:
+    """Look up a Firebase Auth user by email, returning None if not found."""
+    app = _require_firebase_app()
+    try:
+        return auth.get_user_by_email(email, app=app)
+    except auth.UserNotFoundError:
+        return None
+
+
+def create_firebase_user(
+    email: str,
+    password: str,
+    display_name: str,
+    email_verified: bool = True,
+) -> auth.UserRecord:
+    """Create a Firebase Auth user server-side after OTP verification."""
+    app = _require_firebase_app()
+    return auth.create_user(
+        email=email,
+        password=password,
+        display_name=display_name,
+        email_verified=email_verified,
+        app=app,
+    )
+
+
+def update_firebase_user_password(uid: str, new_password: str) -> auth.UserRecord:
+    """Update a Firebase Auth user's password and revoke existing refresh tokens."""
+    app = _require_firebase_app()
+    record = auth.update_user(uid, password=new_password, app=app)
+    auth.revoke_refresh_tokens(uid, app=app)
+    return record
+
+
+def delete_firebase_user(uid: str) -> None:
+    """Delete a Firebase Auth user (used to roll back failed onboarding)."""
+    app = _require_firebase_app()
+    auth.delete_user(uid, app=app)

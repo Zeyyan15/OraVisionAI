@@ -11,6 +11,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
+import { OnboardingGate } from './OnboardingGate';
 
 // Layouts & Shells
 import { PublicLayout } from '../components/layout/PublicLayout';
@@ -22,6 +23,7 @@ import { AdminShell } from '../components/layout/AdminShell';
 import { LandingPage } from '../pages/public/LandingPage';
 import { LoginPage } from '../pages/public/LoginPage';
 import { RegisterPage } from '../pages/public/RegisterPage';
+import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage';
 import { UnauthorizedPage } from '../pages/public/UnauthorizedPage';
 import { DeactivatedPage } from '../pages/public/DeactivatedPage';
 import { NotFoundPage } from '../pages/public/NotFoundPage';
@@ -38,6 +40,9 @@ import { AdminTelehealthAnalyticsPage } from '../pages/admin/AdminTelehealthAnal
 import { AdminAIModelsPage } from '../pages/admin/AdminAIModelsPage';
 
 // Patient Screening Pages (Phase 23)
+import { PatientOnboardingPage } from '../pages/patient/PatientOnboardingPage';
+import { DentistOnboardingPage } from '../pages/dentist/DentistOnboardingPage';
+import { DentistOnboardingGate } from './DentistOnboardingGate';
 import { NewScreeningPage } from '../pages/patient/NewScreeningPage';
 import { ScreeningResultsPage } from '../pages/patient/ScreeningResultsPage';
 import { ScreeningsListPage } from '../pages/patient/ScreeningsListPage';
@@ -54,6 +59,7 @@ import { PatientConsultationRoomPage } from '../pages/patient/PatientConsultatio
 import { DentistAppointmentsPage } from '../pages/dentist/DentistAppointmentsPage';
 import { DentistScreeningReviewPage } from '../pages/dentist/DentistScreeningReviewPage';
 import { DentistProfilePage } from '../pages/dentist/DentistProfilePage';
+import { DentistClinicalReferencePage } from '../pages/dentist/DentistClinicalReferencePage';
 import { DentistConsultationRoomPage } from '../pages/dentist/DentistConsultationRoomPage';
 
 // Communication & Notification Pages (Phase 27 & 28)
@@ -69,16 +75,29 @@ export const AppRoutes: React.FC = () => {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
         <Route path="/deactivated" element={<DeactivatedPage />} />
       </Route>
+
+      {/* New patients complete their details before the patient pages open */}
+      <Route
+        path="/patient/onboarding"
+        element={
+          <ProtectedRoute allowedRoles={['patient']}>
+            <PatientOnboardingPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Patient Shell & Protected Routes */}
       <Route
         path="/patient"
         element={
           <ProtectedRoute allowedRoles={['patient']}>
-            <PatientShell />
+            <OnboardingGate>
+              <PatientShell />
+            </OnboardingGate>
           </ProtectedRoute>
         }
       >
@@ -96,12 +115,24 @@ export const AppRoutes: React.FC = () => {
         <Route path="notifications" element={<NotificationsPage />} />
       </Route>
 
+      {/* Dentist Onboarding (before the workspace opens) */}
+      <Route
+        path="/dentist/onboarding"
+        element={
+          <ProtectedRoute allowedRoles={['dentist']}>
+            <DentistOnboardingPage />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Dentist Shell & Protected Routes */}
       <Route
         path="/dentist"
         element={
           <ProtectedRoute allowedRoles={['dentist']}>
-            <DentistShell />
+            <DentistOnboardingGate>
+              <DentistShell />
+            </DentistOnboardingGate>
           </ProtectedRoute>
         }
       >
@@ -112,6 +143,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="screenings/:screeningId" element={<DentistScreeningReviewPage />} />
         <Route path="consultations/:consultationId" element={<DentistConsultationRoomPage />} />
         <Route path="profile" element={<DentistProfilePage />} />
+        <Route path="reference" element={<DentistClinicalReferencePage />} />
         <Route path="messages" element={<DentistMessagesPage />} />
         <Route path="messages/:conversationId" element={<DentistMessagesPage />} />
         <Route path="notifications" element={<NotificationsPage />} />

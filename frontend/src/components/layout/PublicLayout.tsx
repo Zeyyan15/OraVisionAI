@@ -5,13 +5,25 @@
 
 import React from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Download } from 'lucide-react';
 import logo from '../../assets/logo.png';
+import { env } from '../../config/env';
 
 export const PublicLayout: React.FC = () => {
   const { pathname } = useLocation();
   const isLanding = pathname === '/';
   const isAuth = ['/login', '/register'].includes(pathname);
-  const isBranded = isLanding || isAuth;
+  const isBranded = isLanding;
+
+  // Sign in and sign up fill the whole screen, without the site header and footer.
+  if (isAuth) {
+    return (
+      <main>
+        <Outlet />
+      </main>
+    );
+  }
+
   return (
     <div className={`min-h-screen flex flex-col ${isBranded ? 'bg-[#fcfdfb]' : 'bg-slate-50'}`}>
       <header className={`border-b ${isBranded ? 'sticky top-0 z-30 border-[#dce8e3] bg-[#fcfdfb]/95 backdrop-blur-md' : 'border-slate-200 bg-white'}`}>
@@ -22,10 +34,32 @@ export const PublicLayout: React.FC = () => {
           {isBranded && (
             <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8 text-xs font-medium text-[#617471]">
               <Link to="/#demo" className="hover:text-[#087f70] focus-visible:outline-[#087f70]">Watch the demo</Link>
+              <a
+                href={env.androidApkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-[#087f70] focus-visible:outline-[#087f70]"
+                aria-label="Download the OraVisionAI Android app"
+              >
+                <Download size={14} aria-hidden="true" /> Download app
+              </a>
               <Link to="/login" className="hover:text-[#087f70] focus-visible:outline-[#087f70]">For practitioners</Link>
             </nav>
           )}
           <div className="flex items-center gap-2 sm:gap-4">
+            {isBranded && (
+              <a
+                href={env.androidApkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-[#617471] transition-colors hover:bg-[#edf4eb] hover:text-[#087f70] md:hidden"
+                aria-label="Download the OraVisionAI Android app"
+                title="Download Android app"
+              >
+                <Download size={15} aria-hidden="true" />
+                <span className="hidden sm:inline">Download</span>
+              </a>
+            )}
             <Link
               to="/login"
               className="rounded-lg px-2 py-2 text-xs sm:text-sm font-medium text-slate-700 transition-colors hover:bg-[#edf4eb] hover:text-[#087f70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#087f70]"

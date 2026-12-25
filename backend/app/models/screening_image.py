@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import datetime
 import uuid
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, func
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -72,6 +72,11 @@ class ScreeningImage(Base):
         default=True,
         nullable=False,
     )
+    # The 4-class pretrained model's binary gate is deliberately stored on the
+    # uploaded image, separate from any seven-class AIPrediction record.
+    screening_decision: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    screening_confidence: Mapped[Optional[float]] = mapped_column(Numeric(5, 4), nullable=True)
+    screening_probabilities: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

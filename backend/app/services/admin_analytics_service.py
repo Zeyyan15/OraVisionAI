@@ -58,7 +58,7 @@ AUTHORITATIVE_7_CLASSES: Dict[str, str] = {
     "CaS": "Canker Sore",
     "CoS": "Cold Sore",
     "Gum": "Gum Disease",
-    "MC": "Mucocele",
+    "MC": "Mouth Cancer",
     "OC": "Oral Cancer",
     "OLP": "Oral Lichen Planus",
     "OT": "Oral Thrush",

@@ -13,6 +13,11 @@ import { AuthIdentityResponse, RoleAccessResponse, UserResponse } from '../types
 export const API_PATHS = {
   // Authentication & Identity
   AUTH_ME: '/api/auth/me',
+  AUTH_REGISTER_SEND_OTP: '/api/auth/register/send-otp',
+  AUTH_REGISTER_VERIFY: '/api/auth/register/verify',
+  AUTH_PASSWORD_RESET_SEND_OTP: '/api/auth/password-reset/send-otp',
+  AUTH_PASSWORD_RESET_VERIFY_OTP: '/api/auth/password-reset/verify-otp',
+  AUTH_PASSWORD_RESET_CONFIRM: '/api/auth/password-reset/confirm',
   USERS_ME: '/api/users/me',
   USERS_SYNC: '/api/users/sync',
   PATIENT_ACCESS: '/api/users/me/patient-access',
@@ -150,4 +155,61 @@ export async function verifyDentistRole(): Promise<RoleAccessResponse> {
  */
 export async function verifyAdminRole(): Promise<RoleAccessResponse> {
   return apiClient.get<RoleAccessResponse>(API_PATHS.ADMIN_ACCESS);
+}
+
+export interface OtpSentResponse {
+  message: string;
+  email: string;
+  expires_in_seconds: number;
+  resend_cooldown_seconds: number;
+}
+
+export interface PasswordResetVerifyResponse {
+  verified: boolean;
+  reset_token: string;
+  expires_in_seconds: number;
+}
+
+export interface AuthMessageResponse {
+  message: string;
+}
+
+export async function sendRegistrationOtp(payload: {
+  email: string;
+  first_name?: string;
+  last_name?: string;
+}): Promise<OtpSentResponse> {
+  return apiClient.post<OtpSentResponse>(API_PATHS.AUTH_REGISTER_SEND_OTP, payload);
+}
+
+export async function verifyRegistrationOtp(payload: {
+  email: string;
+  otp: string;
+  password: string;
+  role: 'patient' | 'dentist';
+  first_name: string;
+  last_name: string;
+}): Promise<UserResponse> {
+  return apiClient.post<UserResponse>(API_PATHS.AUTH_REGISTER_VERIFY, payload);
+}
+
+export async function sendPasswordResetOtp(payload: {
+  email: string;
+}): Promise<OtpSentResponse> {
+  return apiClient.post<OtpSentResponse>(API_PATHS.AUTH_PASSWORD_RESET_SEND_OTP, payload);
+}
+
+export async function verifyPasswordResetOtp(payload: {
+  email: string;
+  otp: string;
+}): Promise<PasswordResetVerifyResponse> {
+  return apiClient.post<PasswordResetVerifyResponse>(API_PATHS.AUTH_PASSWORD_RESET_VERIFY_OTP, payload);
+}
+
+export async function confirmPasswordReset(payload: {
+  email: string;
+  reset_token: string;
+  new_password: string;
+}): Promise<AuthMessageResponse> {
+  return apiClient.post<AuthMessageResponse>(API_PATHS.AUTH_PASSWORD_RESET_CONFIRM, payload);
 }

@@ -257,6 +257,8 @@ export function useScreening(initialScreeningId?: string) {
     }
   }, []);
 
+  const clearError = useCallback(() => setError(null), []);
+
   return {
     screening,
     report,
@@ -277,6 +279,7 @@ export function useScreening(initialScreeningId?: string) {
     generateReport,
     downloadPdf,
     deleteSession,
+    clearError,
   };
 }
 

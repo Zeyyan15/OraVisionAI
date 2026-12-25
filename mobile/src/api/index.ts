@@ -14,9 +14,17 @@ import type {
 export const http = new HttpClient(apiBaseUrl, async (refresh) => auth.currentUser ? auth.currentUser.getIdToken(refresh) : null);
 const id = encodeURIComponent;
 
+export type OtpSentResponse = { message: string; email: string; expires_in_seconds: number; resend_cooldown_seconds: number };
+export type PasswordResetVerifyResponse = { verified: boolean; reset_token: string; expires_in_seconds: number };
+
 export const api = {
   me: () => http.get<UserResponse>('/api/users/me'),
   register: (role: 'patient' | 'dentist', first_name: string, last_name: string) => http.post<UserResponse>('/api/users/sync', { role, first_name, last_name }),
+  sendRegistrationOtp: (email: string, first_name?: string, last_name?: string) => http.post<OtpSentResponse>('/api/auth/register/send-otp', { email, first_name, last_name }),
+  verifyRegistrationOtp: (body: { email: string; otp: string; password: string; role: 'patient' | 'dentist'; first_name: string; last_name: string }) => http.post<UserResponse>('/api/auth/register/verify', body),
+  sendPasswordResetOtp: (email: string) => http.post<OtpSentResponse>('/api/auth/password-reset/send-otp', { email }),
+  verifyPasswordResetOtp: (email: string, otp: string) => http.post<PasswordResetVerifyResponse>('/api/auth/password-reset/verify-otp', { email, otp }),
+  confirmPasswordReset: (email: string, reset_token: string, new_password: string) => http.post<{ message: string }>('/api/auth/password-reset/confirm', { email, reset_token, new_password }),
   consultations: (signal?: AbortSignal) => http.get<ConsultationListResponse>('/api/consultations', signal),
   consultation: (value: string, signal?: AbortSignal) => http.get<ConsultationResponse>(`/api/consultations/${id(value)}`, signal),
   streamToken: (value: string) => http.post<StreamTokenResponse>(`/api/consultations/${id(value)}/stream-token`, {}),

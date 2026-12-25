@@ -1,30 +1,35 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, BrainCircuit, Check, ScanLine, ShieldCheck, Stethoscope } from 'lucide-react';
+import logo from '../../assets/logo.png';
 import './AuthLayout.css';
 
-export function AuthLayout({ children, mode }: { children: React.ReactNode; mode: 'login' | 'register' }) {
+function Brand({ className }: { className: string }) {
+  return (
+    <Link to="/" className={className} aria-label="OraVisionAI home">
+      <img src={logo} alt="" />
+    </Link>
+  );
+}
+
+/** Full-screen split layout: brand on the left, form on the right. */
+export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-page">
-      <div className="auth-shell">
-        <aside className="auth-story" aria-label="About OraVisionAI">
-          <div className="auth-story-grid" aria-hidden="true" />
-          <span className="auth-story-eyebrow"><span /> ORAL HEALTH, IN FOCUS</span>
-          <h2>Good care starts<br /> with <em>clarity.</em></h2>
-          <p className="auth-story-description">A little more understanding. A little less uncertainty. A clearer path to your next step.</p>
-          <div className="auth-illustration" aria-hidden="true">
-            <div className="auth-radar"><span /><span /><span /><ScanLine size={46} strokeWidth={1} /></div>
-            <div className="auth-insight"><span className="auth-insight-icon"><BrainCircuit size={19} /></span><div><strong>Insights that make sense</strong><span>AI-assisted. Visually explained.</span></div><span className="auth-insight-check"><Check size={13} /></span></div>
-            <div className="auth-review"><Stethoscope size={18} /><span>Expert care is part of the picture.</span></div>
-          </div>
-          <div className="auth-story-footer"><ShieldCheck size={18} /><p>Technology to support you.<br /><strong>Professionals to guide you.</strong></p><Link to="/#demo" aria-label="Watch the OraVisionAI demo"><ArrowUpRight size={21} /></Link></div>
-        </aside>
-        <section className="auth-form-panel">
-          <div className="auth-panel-navigation"><Link to="/"><ArrowLeft size={14} /> Back to home</Link><span>{mode === 'login' ? 'WELCOME BACK' : 'YOUR FIRST STEP'}</span></div>
-          <div className="auth-form-content">{children}</div>
-          <p className="auth-form-footer"><ShieldCheck size={13} /> Your oral health journey, all in one place.</p>
-        </section>
-      </div>
+      <aside className="auth-showcase">
+        <svg className="auth-showcase-shapes" viewBox="0 0 760 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <path d="M-40 520C180 450 480 380 800 300V840H-40Z" />
+          <path d="M270 450C330 590 400 700 480 840H800V300L650 340C700 470 740 610 760 760" />
+          <path d="M450 405C500 520 520 660 510 840" />
+        </svg>
+        <Brand className="auth-brand" />
+      </aside>
+      <section className="auth-form-panel">
+        <div className="auth-form-content">
+          <Brand className="auth-brand auth-brand-compact" />
+          {children}
+          <p className="auth-form-footer">© {new Date().getFullYear()} OraVisionAI · <Link to="/">Back to home</Link></p>
+        </div>
+      </section>
     </div>
   );
 }

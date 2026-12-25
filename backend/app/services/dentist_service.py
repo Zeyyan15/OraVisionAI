@@ -11,7 +11,7 @@ import logging
 import uuid
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -66,6 +66,19 @@ class DentistService:
         update_data: DentistUpdate,
         user: Optional[User] = None,
     ) -> Dentist:
+        new_licence = update_data.license_number
+        if new_licence is not None and new_licence != dentist.license_number:
+            if dentist.verification_status == "approved":
+                raise ValueError("An approved licence number cannot be changed. Contact the administrator.")
+            taken = await db.execute(
+                select(Dentist.id).where(
+                    func.lower(Dentist.license_number) == new_licence.lower(), Dentist.id != dentist.id
+                )
+            )
+            if taken.scalars().first() is not None:
+                raise ValueError("This licence number is already registered to another account.")
+            dentist.license_number = new_licence
+
         if update_data.specialization is not None:
             dentist.specialization = update_data.specialization
         if update_data.clinic_name is not None:

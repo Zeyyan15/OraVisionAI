@@ -30,7 +30,10 @@ import {
   CheckCircle,
   XCircle,
   Clock,
+  Download,
 } from 'lucide-react';
+import { downloadVerificationDocument } from '../../api/adminEndpoints';
+import { isStoredDocument, isWebLink, saveBlob } from '../../utils/credentialDocument';
 
 export interface DentistVerificationDetailModalProps {
   isOpen: boolean;
@@ -94,6 +97,16 @@ export const DentistVerificationDetailModal: React.FC<DentistVerificationDetailM
       isMounted = false;
     };
   }, [isOpen, verificationId, initialVerification]);
+
+  const handleDownload = async () => {
+    if (!verification) return;
+    setActionError(null);
+    try {
+      saveBlob(await downloadVerificationDocument(verification.id), verification.file_name);
+    } catch {
+      setActionError('The document could not be downloaded. Please try again.');
+    }
+  };
 
   const handleApprove = async () => {
     if (!verificationId) return;
@@ -270,7 +283,16 @@ export const DentistVerificationDetailModal: React.FC<DentistVerificationDetailM
                   </div>
                 </div>
 
-                {verification.document_url && (
+                {isStoredDocument(verification.document_url) ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleDownload()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-clinical-50 text-clinical-700 hover:bg-clinical-100 font-semibold text-xs transition-colors shrink-0"
+                  >
+                    <span>Download Document</span>
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                ) : isWebLink(verification.document_url) ? (
                   <a
                     href={verification.document_url}
                     target="_blank"
@@ -280,6 +302,8 @@ export const DentistVerificationDetailModal: React.FC<DentistVerificationDetailM
                     <span>View Document</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
+                ) : (
+                  <span className="text-[11px] text-rose-700 shrink-0">Not a safe link</span>
                 )}
               </div>
             </div>

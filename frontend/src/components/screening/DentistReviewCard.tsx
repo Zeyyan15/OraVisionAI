@@ -156,7 +156,7 @@ export const DentistReviewCard: React.FC<DentistReviewCardProps> = ({
               <div className='space-y-1 text-xs'>
                 <span className='font-semibold text-slate-700 block'>Clinical Observations:</span>
                 <p className='text-slate-800 leading-relaxed bg-white p-2.5 rounded-lg border border-slate-100'>
-                  {assessment.clinical_observations}
+                  {assessment.clinical_observations || (assessment.is_finalized ? 'Not recorded' : 'Awaiting the dentist’s review')}
                 </p>
               </div>
 
@@ -164,7 +164,7 @@ export const DentistReviewCard: React.FC<DentistReviewCardProps> = ({
               <div className='space-y-1 text-xs'>
                 <span className='font-semibold text-slate-700 block'>Professional Diagnosis / Evaluation:</span>
                 <p className='text-slate-800 leading-relaxed bg-white p-2.5 rounded-lg border border-slate-100'>
-                  {assessment.diagnosis_notes}
+                  {assessment.diagnosis_notes || (assessment.is_finalized ? 'Not recorded' : 'Awaiting the dentist’s review')}
                 </p>
               </div>
 
@@ -172,7 +172,7 @@ export const DentistReviewCard: React.FC<DentistReviewCardProps> = ({
               <div className='space-y-1 text-xs'>
                 <span className='font-semibold text-slate-700 block'>Treatment Recommendation:</span>
                 <p className='text-slate-800 leading-relaxed bg-white p-2.5 rounded-lg border border-slate-100'>
-                  {assessment.treatment_recommendation}
+                  {assessment.treatment_recommendation || (assessment.is_finalized ? 'Not recorded' : 'Awaiting the dentist’s review')}
                 </p>
               </div>
 

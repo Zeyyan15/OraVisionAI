@@ -26,7 +26,8 @@ config = context.config
 # Override sqlalchemy.url from application settings
 settings = get_settings()
 if settings.database_url:
-    config.set_main_option("sqlalchemy.url", settings.database_url)
+    # "%" must be doubled here, otherwise ConfigParser rejects passwords containing it.
+    config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 # Python logging from alembic.ini
 if config.config_file_name is not None:

@@ -1,0 +1,11 @@
+# Caddy fetches and renews the HTTPS certificate for API_DOMAIN by itself.
+{$API_DOMAIN} {
+	encode gzip
+
+	# Photo uploads are limited to 15 MB by the API; leave room for the form around them.
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy api:8000
+}

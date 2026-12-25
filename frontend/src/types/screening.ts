@@ -49,6 +49,11 @@ export interface ScreeningImageResponse {
   image_height?: number | null;
   image_sha256?: string | null;
   is_primary: boolean;
+  screening_decision?: 'healthy' | 'unhealthy' | 'uncertain' | null;
+  screening_confidence?: number | null;
+  screening_probabilities?: Record<string, number> | null;
+  image_validation_status?: 'accepted' | 'rejected' | 'uncertain' | null;
+  image_validation_message?: string | null;
   created_at: string;
 }
 
@@ -89,6 +94,7 @@ export interface BoundingBox {
 }
 
 export interface DetectionItem {
+  screening_image_id?: string | null;
   id?: string;
   class_name?: string;
   detected_class?: string;
@@ -232,6 +238,7 @@ export interface ScreeningReviewResponse {
   yolo_detections: DetectionItem[];
   xai_results: Array<{
     id: string;
+    screening_image_id?: string | null;
     method: string;
     target_layer?: string | null;
     is_primary_user_facing: boolean;

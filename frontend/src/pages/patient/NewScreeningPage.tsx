@@ -8,7 +8,7 @@
  * 4. Dual-Stage AI Diagnostic Inference Execution
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useScreening } from '../../hooks/useScreening';
 import { ImageUploadZone } from '../../components/screening/ImageUploadZone';
@@ -39,6 +39,7 @@ export const NewScreeningPage: React.FC = () => {
     isUploading,
     isInferencing,
     error,
+    clearError,
   } = useScreening();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -46,12 +47,32 @@ export const NewScreeningPage: React.FC = () => {
   const [createdScreeningId, setCreatedScreeningId] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [imageValidationMessage, setImageValidationMessage] = useState<string | null>(null);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [analysisComplete, setAnalysisComplete] = useState(false);
+
+  useEffect(() => {
+    if (!isInferencing || analysisComplete) return;
+    const timer = window.setInterval(() => {
+      setAnalysisProgress((prev) => {
+        if (prev >= 92) return prev;
+        const stepSize = prev < 40 ? 6 : prev < 70 ? 3.5 : 1.2;
+        return Math.min(92, Number((prev + stepSize).toFixed(1)));
+      });
+    }, 350);
+    return () => window.clearInterval(timer);
+  }, [isInferencing, analysisComplete]);
 
   const handleRunAI = async () => {
     if (!createdScreeningId) return;
     setActionError(null);
+    setAnalysisComplete(false);
+    setAnalysisProgress(8);
     const inferenceRes = await runInference(createdScreeningId);
     if (inferenceRes) {
+      setAnalysisProgress(100);
+      setAnalysisComplete(true);
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
       navigate('/patient/screenings/' + createdScreeningId);
     }
   };
@@ -83,6 +104,7 @@ export const NewScreeningPage: React.FC = () => {
     if (!uploadRes) {
       return;
     }
+    setImageValidationMessage(uploadRes.image_validation_message || 'Image verified as a valid intraoral/dental photograph.');
     setStep(3);
 
     // 2. Run Inference
@@ -95,6 +117,16 @@ export const NewScreeningPage: React.FC = () => {
       await deleteSession(createdScreeningId);
     }
     navigate('/patient/dashboard');
+  };
+
+  const operationMessage = actionError || error?.message || 'An unexpected error occurred.';
+  const isImageValidationNotice = Boolean(
+    operationMessage.startsWith('Invalid Image:') || operationMessage.startsWith('Unable to verify this image.'),
+  );
+  const handleChooseAnotherImage = () => {
+    clearError();
+    setActionError(null);
+    setSelectedFile(null);
   };
 
   return (
@@ -187,11 +219,27 @@ export const NewScreeningPage: React.FC = () => {
 
       {/* Error Notices */}
       {(actionError || error) && (
-        <Alert variant='danger' title='Operation Notice'>
-          <div className='flex items-center gap-2'>
-            <AlertCircle className='h-4 w-4 shrink-0' />
-            <span>{actionError || error?.message || 'An unexpected error occurred.'}</span>
-          </div>
+        <Alert
+          variant={isImageValidationNotice ? 'info' : 'danger'}
+          title={isImageValidationNotice ? 'Please choose an intraoral photo' : 'Operation Notice'}
+        >
+          {isImageValidationNotice ? (
+            <div className='space-y-3'>
+              <p>
+                {operationMessage.startsWith('Invalid Image:')
+                  ? 'That photo does not appear to show the inside of the mouth. Please choose a clear image showing teeth, gums, tongue, or oral mucosa.'
+                  : 'We could not confidently verify this photo. Please choose a clearer, well-lit intraoral image.'}
+              </p>
+              <Button type='button' variant='outline' size='sm' onClick={handleChooseAnotherImage}>
+                Choose another image
+              </Button>
+            </div>
+          ) : (
+            <div className='flex items-center gap-2'>
+              <AlertCircle className='h-4 w-4 shrink-0' />
+              <span>{operationMessage}</span>
+            </div>
+          )}
         </Alert>
       )}
 
@@ -320,23 +368,65 @@ export const NewScreeningPage: React.FC = () => {
         <Card className='text-center p-8'>
           <CardContent className='space-y-4 max-w-md mx-auto'>
             <div className='inline-flex items-center justify-center w-16 h-16 rounded-full bg-clinical-50 text-clinical-600 mb-2'>
-              {isInferencing ? <Cpu className='h-8 w-8 animate-pulse' /> : <AlertCircle className='h-8 w-8' />}
+              {analysisComplete ? (
+                <CheckCircle2 className='h-8 w-8 text-emerald-600' />
+              ) : isInferencing ? (
+                <Cpu className='h-8 w-8 animate-pulse' />
+              ) : (
+                <AlertCircle className='h-8 w-8' />
+              )}
             </div>
             <h3 className='text-lg font-bold text-slate-900'>
-              {isInferencing ? 'Analyzing Oral Photograph' : 'Analysis could not finish'}
+              {analysisComplete
+                ? 'Analysis Complete'
+                : isInferencing
+                ? 'Analyzing Oral Photograph'
+                : 'Analysis could not finish'}
             </h3>
             <p className='text-xs text-slate-500 leading-relaxed'>
-              {isInferencing
-                ? 'Your photograph is being analyzed. Please keep this page open.'
+              {analysisComplete
+                ? 'Your screening results are ready. Opening your report now...'
+                : isInferencing
+                ? `${imageValidationMessage || 'Your photograph has been verified as intraoral.'} Your photograph is being analyzed. Please keep this page open.`
                 : 'You can retry analysis or open your screening session. If your photograph is unavailable, upload it again after the storage connection is restored.'}
             </p>
-            {isInferencing ? <div className='flex items-center justify-center gap-2 pt-2 text-xs font-semibold text-clinical-700' role='status'>
-              <Loader2 className='h-4 w-4 animate-spin' />
-              <span>Processing model activations...</span>
-            </div> : <div className='flex flex-wrap justify-center gap-3 pt-2'>
-              <Button type='button' onClick={handleRunAI}>Retry Analysis</Button>
-              <Button type='button' variant='outline' onClick={() => navigate('/patient/screenings/' + createdScreeningId)}>View Session</Button>
-            </div>}
+            {(isInferencing || analysisComplete) ? (
+              <div className='space-y-2.5 pt-2' role='status' aria-live='polite'>
+                <div className='flex items-center justify-between text-xs font-semibold'>
+                  <span className={analysisComplete ? 'text-emerald-700' : 'text-clinical-700'}>
+                    {analysisComplete
+                      ? 'Complete'
+                      : analysisProgress < 35
+                      ? 'Running oral-lesion screening gate...'
+                      : analysisProgress < 70
+                      ? 'Evaluating visual features...'
+                      : 'Finalizing screening results...'}
+                  </span>
+                  <span className='tabular-nums text-slate-600'>{Math.round(analysisProgress)}%</span>
+                </div>
+                <div
+                  className='h-2.5 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-inset ring-slate-200'
+                  role='progressbar'
+                  aria-valuenow={Math.round(analysisProgress)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label='AI analysis progress'
+                >
+                  <div
+                    className={
+                      'h-full rounded-full transition-all duration-300 ease-out ' +
+                      (analysisComplete ? 'bg-emerald-600' : 'bg-[#087f75]')
+                    }
+                    style={{ width: `${analysisProgress}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className='flex flex-wrap justify-center gap-3 pt-2'>
+                <Button type='button' onClick={handleRunAI}>Retry Analysis</Button>
+                <Button type='button' variant='outline' onClick={() => navigate('/patient/screenings/' + createdScreeningId)}>View Session</Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import datetime
 import uuid
-from typing import List, Optional, Literal
+from typing import Dict, List, Optional, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -38,6 +38,11 @@ class ScreeningImageResponse(BaseModel):
     image_height: Optional[int] = None
     image_sha256: Optional[str] = None
     is_primary: bool
+    screening_decision: Optional[Literal['healthy', 'unhealthy', 'uncertain']] = None
+    screening_confidence: Optional[float] = None
+    screening_probabilities: Optional[Dict[str, float]] = None
+    image_validation_status: Optional[Literal['accepted', 'rejected', 'uncertain']] = None
+    image_validation_message: Optional[str] = None
     created_at: datetime.datetime
 
     model_config = ConfigDict(from_attributes=True)

@@ -1,0 +1,7 @@
+ai_models/screening_model/model.safetensors
+backend/venv
+frontend/node_modules
+mobile/node_modules
+brag-output/demo/browser-profile
+*.pyc
+__pycache__/

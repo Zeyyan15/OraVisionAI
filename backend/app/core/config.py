@@ -8,6 +8,7 @@ All secrets remain external to source code.
 from functools import lru_cache
 from typing import List
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -73,6 +74,29 @@ class Settings(BaseSettings):
     yolo_model_name: str = "OravisionAI_YOLO"
     yolo_model_version: str = "v1.0"
 
+    # Official pretrained four-class gate. The Hugging Face repository is
+    # gated, so HUGGINGFACE_TOKEN must belong to an account that accepted its
+    # terms before application startup can download the checkpoint.
+    screening_gate_enabled: bool = True
+    screening_model_repo: str = "Fertroll10/oral-lesions-multisource-classification"
+    screening_model_folder: str = "ViT-Large/pooled"
+    screening_model_local_dir: str = "ai_models/screening_model"
+    screening_model_cache_dir: str = "ai_models/huggingface"
+    screening_model_name: str = "Fertroll10_OralLesion_EfficientNetB3"
+    screening_model_version: str = "pooled"
+    huggingface_token: SecretStr = SecretStr("")
+    screening_device: str = "auto"  # auto, cuda, cpu
+    screening_decision_threshold: float = Field(0.70, ge=0.5, le=1.0)
+    screening_min_margin: float = Field(0.10, ge=0.0, le=1.0)
+
+    # SigLIP 2 zero-shot validation of uploaded images. These are relative
+    # similarity scores, not calibrated probabilities.
+    siglip_model_repo: str = "google/siglip2-base-patch16-224"
+    siglip_model_cache_dir: str = "ai_models/huggingface"
+    siglip_device: str = "auto"  # auto, cuda, cpu
+    siglip_acceptance_threshold: float = Field(0.55, ge=0.0, le=1.0)
+    siglip_min_margin: float = Field(0.10, ge=0.0, le=1.0)
+
     # --- Explainable AI (XAI) -------------------------------------------------
 
     xai_occlusion_patch_size: int = 32
@@ -85,6 +109,28 @@ class Settings(BaseSettings):
     # --- Risk Assessment & Clinical Context Engine -----------------------------
 
     risk_engine_version: str = "v1.0"
+
+    # --- AI Summaries (language models, tried in this order) -------------------
+
+    groq_api_key: SecretStr = SecretStr("")
+    mistral_api_key: SecretStr = SecretStr("")
+    llm_groq_model: str = "openai/gpt-oss-120b"
+    llm_mistral_model: str = "mistral-small-latest"
+    llm_groq_backup_model: str = "openai/gpt-oss-20b"  # empty to disable
+    llm_timeout_seconds: float = 60.0
+
+    # --- Email / OTP Verification (SMTP) --------------------------------------
+
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from_email: str = ""
+    smtp_use_tls: bool = True
+    otp_expiry_seconds: int = 600
+    otp_resend_cooldown_seconds: int = 45
+    otp_max_attempts: int = 5
+    password_reset_token_expiry_seconds: int = 600
 
     # --- Stream ---------------------------------------------------------------
 

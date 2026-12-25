@@ -3,6 +3,7 @@
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/PlusJakartaSans-600.ttf') format('truetype'); }
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/PlusJakartaSans-700.ttf') format('truetype'); }
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 800; font-display: swap; src: url('/fonts/PlusJakartaSans-800.ttf') format('truetype'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/Inter-Regular.ttf') format('truetype'); }
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -54,10 +55,7 @@ h1, h2, h3 { letter-spacing: -.035em; }
 #root :where(input, textarea, select):disabled { opacity: .6; cursor: not-allowed; }
 #root :where(input[type="checkbox"], input[type="radio"]) { accent-color: #087f75; }
 #root :where(button, a[role="button"], .landing-button) { transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
-#root button[aria-pressed="true"]:not(.app-button), #root .auth-role-option.is-selected { background-color: #12b5a6; border-color: #12b5a6; color: #123e3a; box-shadow: 0 0 0 3px #d8f5ef; }
-#root .auth-role-option { border-radius: 12px; background-color: #f1f5f7; }
-#root .auth-role-option.is-selected :where(small, svg) { color: #123e3a; }
-#root .auth-form button[type='submit'] { border-radius: 12px; }
+#root button[aria-pressed="true"]:not(.app-button) { background-color: #12b5a6; border-color: #12b5a6; color: #123e3a; box-shadow: 0 0 0 3px #d8f5ef; }
 .landing-button-primary { background-color: #12b5a6; color: #123e3a; border-radius: 12px; font-weight: 700; }
 #root button:not(:disabled):not(.app-button):hover { filter: brightness(.96); }
 .landing-button:hover { transform: translateY(-2px); }

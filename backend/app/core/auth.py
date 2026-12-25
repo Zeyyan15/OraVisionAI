@@ -83,11 +83,29 @@ async def get_current_firebase_user(
             detail="Authentication token has expired",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    except (auth.InvalidIdTokenError, auth.RevokedIdTokenError, auth.CertificateFetchError) as exc:
+    except auth.CertificateFetchError:
+        logger.warning("Firebase signing certificates could not be retrieved")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service cannot reach Firebase. Please try again shortly.",
+        )
+    except (auth.InvalidIdTokenError, auth.RevokedIdTokenError) as exc:
         logger.warning("Rejected invalid Firebase token: %s", type(exc).__name__)
+        detail = "Your sign-in session is invalid. Please sign out and sign in again."
+        # Inspect only known SDK error categories; never expose raw token data.
+        reason = str(exc)
+        if "Token used too early" in reason:
+            logger.warning("Firebase token rejected because the server clock is behind")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Authentication server clock is out of sync. Please synchronize the server date and time and retry.",
+            )
+        if 'incorrect "aud"' in reason or 'incorrect "iss"' in reason:
+            logger.error("Firebase client and server project configuration do not match")
+            detail = "Sign-in configuration mismatch. The app and server must use the same Firebase project."
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired authentication token",
+            detail=detail,
             headers={"WWW-Authenticate": "Bearer"},
         )
     except Exception as exc:

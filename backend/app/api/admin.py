@@ -7,6 +7,7 @@ Restricted exclusively to authorized administrators (require_admin).
 
 import datetime
 import math
+import asyncio
 import uuid
 from typing import Optional
 
@@ -25,6 +26,7 @@ from app.schemas.admin import (
     VerificationReviewRequest,
 )
 from app.services.admin_service import AdminService
+from app.services.credential_document import document_response
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -201,6 +203,33 @@ async def get_dentist_verification_detail(
             detail=f"Verification submission {verification_id} was not found.",
         )
     return _build_admin_verification_response(verification)
+
+
+@router.get(
+    "/dentist-verifications/{verification_id}/document",
+    summary="Download the document attached to a verification submission",
+)
+async def download_dentist_verification_document(
+    verification_id: uuid.UUID,
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    verification = await AdminService.get_dentist_verification_by_id(db, verification_id)
+    if verification is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Verification submission {verification_id} was not found.",
+        )
+    response = await asyncio.to_thread(document_response, verification)
+    await AdminService.create_audit_log(
+        db=db,
+        user_id=current_admin.id,
+        action="DENTIST_VERIFICATION_DOCUMENT_DOWNLOADED",
+        resource_type="dentist_verification",
+        resource_id=str(verification_id),
+        details={"dentist_id": str(verification.dentist_id)},
+    )
+    return response
 
 
 @router.post(

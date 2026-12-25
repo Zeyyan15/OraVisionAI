@@ -7,10 +7,11 @@ Data transfer schemas for dentist professional profiles and verification documen
 from __future__ import annotations
 
 import datetime
+import re
 import uuid
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class DentistBase(BaseModel):
@@ -22,6 +23,7 @@ class DentistBase(BaseModel):
 
 
 class DentistUpdate(BaseModel):
+    license_number: Optional[str] = Field(None, max_length=50)
     specialization: Optional[str] = Field(None, max_length=150)
     clinic_name: Optional[str] = Field(None, max_length=200)
     clinic_address: Optional[str] = None
@@ -33,6 +35,16 @@ class DentistUpdate(BaseModel):
     avatar_url: Optional[str] = None
 
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("license_number")
+    @classmethod
+    def valid_licence_number(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ./-]{2,49}", value) or value.upper().startswith("PENDING-"):
+            raise ValueError("Enter your licence number using 3 to 50 letters, digits, spaces, dots, slashes or dashes.")
+        return value
 
 
 class DentistResponse(BaseModel):
@@ -67,6 +79,15 @@ class DentistVerificationBase(BaseModel):
 
 class DentistVerificationCreate(DentistVerificationBase):
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("document_url")
+    @classmethod
+    def web_link_only(cls, value: str) -> str:
+        # Admins open this link. "storage:" references are created only by the file upload.
+        value = value.strip()
+        if not re.match(r"https?://[^\s/]+", value, re.IGNORECASE):
+            raise ValueError("Enter a web address starting with https:// or http://")
+        return value
 
 
 class DentistVerificationResponse(DentistVerificationBase):

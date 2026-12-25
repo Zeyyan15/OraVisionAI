@@ -36,9 +36,11 @@ from app.schemas.ai import (
     DetectionItem,
     ImageInferenceResult,
     ProbabilityItem,
+    ScreeningDecisionResult,
     ScreeningInferenceResponse,
 )
 from app.services.notification_service import NotificationService
+from app.services.oral_lesion_screening_service import OralLesionScreeningModel, ScreeningResult
 from app.services.risk_assessment_service import RiskAssessmentService
 from app.services.storage_service import StorageService
 
@@ -63,7 +65,7 @@ EFFICIENTNET_CLASS_NAMES: List[str] = [
     "Canker Sore",
     "Cold Sore",
     "Gum Disease",
-    "Mucocele",
+    "Mouth Cancer",
     "Oral Cancer",
     "Oral Lichen Planus",
     "Oral Thrush",
@@ -252,6 +254,18 @@ class AIInferenceService:
         return result, duration_ms
 
     @staticmethod
+    def screen_image(image_bytes: bytes) -> ScreeningDecisionResult:
+        """Run the pretrained healthy/unhealthy gate before all legacy inference."""
+        result: ScreeningResult = OralLesionScreeningModel.predict(image_bytes)
+        return ScreeningDecisionResult(
+            decision=result.decision,
+            confidence=result.confidence,
+            healthy_probability=result.healthy_probability,
+            unhealthy_probability=result.unhealthy_probability,
+            probabilities=result.probabilities,
+        )
+
+    @staticmethod
     def detect_lesions(image_bytes: bytes) -> List[DetectionItem]:
         """
         Runs OraVisionAI YOLO lesion detection on an oral image.
@@ -382,7 +396,9 @@ class AIInferenceService:
             raise ValueError("Screening session contains no uploaded oral photographs for AI analysis.")
 
         # 2. Idempotency Check: return existing completed results if available and not forced
-        if not force_recompute and screening.status == "completed" and screening.ai_predictions:
+        if not force_recompute and screening.status == "completed" and (
+            screening.ai_predictions or all(img.screening_decision for img in screening.images)
+        ):
             logger.info("Returning existing completed AI inference results for screening %s", screening_id)
             cached_results: List[ImageInferenceResult] = []
 
@@ -422,10 +438,22 @@ class AIInferenceService:
                     for det in screening.yolo_detections
                     if det.screening_image_id == img.id
                 ]
+                screening_dto: Optional[ScreeningDecisionResult] = None
+                if img.screening_decision and img.screening_probabilities:
+                    probabilities = {key: float(value) for key, value in img.screening_probabilities.items()}
+                    healthy_probability = probabilities.get("healthy", 0.0)
+                    screening_dto = ScreeningDecisionResult(
+                        decision=img.screening_decision,
+                        confidence=float(img.screening_confidence or 0),
+                        healthy_probability=healthy_probability,
+                        unhealthy_probability=round(1 - healthy_probability, 6),
+                        probabilities=probabilities,
+                    )
 
                 cached_results.append(
                     ImageInferenceResult(
                         screening_image_id=img.id,
+                        screening=screening_dto,
                         classification=classification_dto,
                         detections=img_detections,
                         inference_duration_ms=pred.inference_duration_ms if pred else None,
@@ -439,37 +467,17 @@ class AIInferenceService:
                 results=cached_results,
             )
 
-        # 3. Check model availability before starting inference
-        classifier = AIModelManager.get_classifier()
-        if classifier is None:
+        # 3. The four-class model is a fail-closed gate when enabled. The legacy classifier
+        # must not be loaded unless a screening result is confidently unhealthy.
+        if settings.screening_gate_enabled and not OralLesionScreeningModel.is_available():
             raise RuntimeError(
-                "Real model inference was not executed because the configured trained model artifacts were unavailable."
+                "The pretrained oral-lesion screening model is unavailable; the seven-class classifier was not run."
             )
 
-        # 4. Resolve AI Model Registry records
-        classifier_record = await cls.get_or_create_ai_model_record(
-            db=db,
-            name=settings.classifier_model_name,
-            model_type="classifier",
-            version=settings.classifier_model_version,
-            architecture="EfficientNetB0",
-            weights_path=settings.classifier_model_path,
-            class_labels=EFFICIENTNET_CLASS_NAMES,
-            input_shape=settings.classifier_input_shape,
-        )
-
-        yolo_record = await cls.get_or_create_ai_model_record(
-            db=db,
-            name=settings.yolo_model_name,
-            model_type="detector",
-            version=settings.yolo_model_version,
-            architecture="YOLO",
-            weights_path=settings.yolo_model_path,
-            class_labels=["Lesion", "Abnormality"],
-            input_shape="Variable",
-        )
-
-        # 5. Process each screening image
+        # 4. Process each screening image. Legacy registry records are created
+        # lazily so healthy and uncertain images never touch legacy inference.
+        classifier_record: Optional[AIModel] = None
+        yolo_record: Optional[AIModel] = None
         screening.status = "processing"
         image_results: List[ImageInferenceResult] = []
 
@@ -478,7 +486,57 @@ class AIInferenceService:
                 # Download image data
                 img_bytes = StorageService.download_screening_image(img.storage_path)
 
-                # Run classification
+                # The official pretrained four-class model runs first when enabled.
+                screening_res: Optional[ScreeningDecisionResult] = None
+                if settings.screening_gate_enabled:
+                    screening_res = cls.screen_image(img_bytes)
+                    img.screening_decision = screening_res.decision
+                    img.screening_confidence = decimal.Decimal(str(screening_res.confidence))
+                    img.screening_probabilities = screening_res.probabilities
+
+                    # Healthy and uncertain results stop here. In particular, the
+                    # existing seven-class classifier and YOLO detector are not called.
+                    if screening_res.decision != "unhealthy":
+                        image_results.append(
+                            ImageInferenceResult(
+                                screening_image_id=img.id,
+                                screening=screening_res,
+                                classification=None,
+                                detections=[],
+                                inference_duration_ms=None,
+                            )
+                        )
+                        continue
+                else:
+                    logger.warning(
+                        "Screening gate disabled for screening %s; running seven-class classifier directly.",
+                        screening_id,
+                    )
+
+                if classifier_record is None:
+                    classifier_record = await cls.get_or_create_ai_model_record(
+                        db=db,
+                        name=settings.classifier_model_name,
+                        model_type="classifier",
+                        version=settings.classifier_model_version,
+                        architecture="EfficientNetB0",
+                        weights_path=settings.classifier_model_path,
+                        class_labels=EFFICIENTNET_CLASS_NAMES,
+                        input_shape=settings.classifier_input_shape,
+                    )
+                    yolo_record = await cls.get_or_create_ai_model_record(
+                        db=db,
+                        name=settings.yolo_model_name,
+                        model_type="detector",
+                        version=settings.yolo_model_version,
+                        architecture="YOLO",
+                        weights_path=settings.yolo_model_path,
+                        class_labels=["Lesion", "Abnormality"],
+                        input_shape="Variable",
+                    )
+
+                # Only an unhealthy screening result reaches the unchanged
+                # existing seven-class classifier.
                 classification_res, duration_ms = cls.classify_image(img_bytes)
 
                 # Run YOLO detection
@@ -525,6 +583,7 @@ class AIInferenceService:
                 image_results.append(
                     ImageInferenceResult(
                         screening_image_id=img.id,
+                        screening=screening_res,
                         classification=classification_res,
                         detections=detections_res,
                         inference_duration_ms=duration_ms,

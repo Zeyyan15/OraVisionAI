@@ -5,13 +5,13 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
-import { Alert } from '../../components/ui/Alert';
+import { AuthErrorDialog } from '../../components/ui/AuthErrorDialog';
+import { formatAuthError, FriendlyAuthError } from '../../utils/authErrors';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -21,7 +21,7 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<FriendlyAuthError | null>(null);
 
   const from = (location.state as any)?.from?.pathname;
 
@@ -46,7 +46,7 @@ export const LoginPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    setErrorMessage(null);
+    setAuthError(null);
     setLoading(true);
 
     try {
@@ -58,24 +58,23 @@ export const LoginPage: React.FC = () => {
         navigate(getRoleDashboard(profile.role), { replace: true });
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Login failed. Please verify your email and password.');
+      setAuthError(formatAuthError(err, 'The email address or password you entered is incorrect.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <AuthLayout mode="login">
+    <AuthLayout>
+          <AuthErrorDialog
+            error={authError}
+            onClose={() => setAuthError(null)}
+            secondaryAction={{ label: 'Reset password', to: '/forgot-password' }}
+          />
           <div className="auth-form-heading">
-            <span className="auth-heading-icon"><LockKeyhole size={22} strokeWidth={1.5} /></span>
-            <h1>Your care. Your space.</h1>
-            <p>Welcome back. Sign in to continue your oral health journey.</p>
+            <h1>Sign in</h1>
+            <p>Welcome back! Please sign in to continue.</p>
           </div>
-          {errorMessage && (
-            <Alert variant="danger" className="mb-4" onClose={() => setErrorMessage(null)}>
-              {errorMessage}
-            </Alert>
-          )}
 
           <form onSubmit={handleSubmit} className="auth-form" aria-busy={loading}>
             <Input
@@ -98,22 +97,24 @@ export const LoginPage: React.FC = () => {
               disabled={loading}
             />
 
+            <div className="auth-forgot-row">
+              <Link to="/forgot-password" className="auth-forgot-link">
+                Forgot password?
+              </Link>
+            </div>
+
             <Button
               type="submit"
-              className="w-full"
-              size="lg"
+              className="auth-submit"
               loading={loading}
-              rightIcon={ArrowRight}
             >
-              {loading ? 'Signing you in...' : 'Sign in to your account'}
+              {loading ? 'Signing you in...' : 'Sign in'}
             </Button>
           </form>
 
           <div className="auth-switch-account">
-            <span>New to OraVisionAI?</span>
-            <Link to="/register">Create your account <ArrowRight size={14} /></Link>
+            Don't have an account? <Link to="/register">Sign up</Link>
           </div>
-          <div className="auth-purpose-note"><span /> For patients, practitioners, and the people who care.</div>
     </AuthLayout>
   );
 };

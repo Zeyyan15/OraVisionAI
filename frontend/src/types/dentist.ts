@@ -35,6 +35,7 @@ export interface DentistProfile {
 }
 
 export interface DentistProfileUpdate {
+  license_number?: string;
   specialization?: string;
   clinic_name?: string | null;
   clinic_address?: string | null;
@@ -134,6 +135,7 @@ export interface DentistAssessment {
   clinical_observations: string;
   diagnosis_notes: string;
   treatment_recommendation: string;
+  patient_request_note?: string | null;
   referral_needed: boolean;
   referral_specialty?: string | null;
   is_finalized: boolean;

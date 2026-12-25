@@ -31,6 +31,7 @@ export const DentistProfilePage: React.FC = () => {
     verification,
     submittingVerification,
     submitVerification,
+    refreshVerification,
   } = useDentist();
 
   const [formData, setFormData] = useState<DentistProfileUpdate>({
@@ -270,6 +271,7 @@ export const DentistProfilePage: React.FC = () => {
             verification={verification}
             submitting={submittingVerification}
             onSubmit={submitVerification}
+            onUploaded={refreshVerification}
           />
         </div>
       </div>

@@ -7,7 +7,7 @@ Data transfer schemas for EfficientNet classification, YOLO lesion detection, an
 from __future__ import annotations
 
 import uuid
-from typing import List, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -28,6 +28,16 @@ class ClassificationResult(BaseModel):
     predicted_code: Optional[str] = None
     confidence: float = Field(..., ge=0.0, le=1.0)
     probabilities: List[ProbabilityItem] = Field(default_factory=list)
+
+
+class ScreeningDecisionResult(BaseModel):
+    """Binary gate derived from the official four-class pretrained model."""
+
+    decision: Literal["healthy", "unhealthy", "uncertain"]
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    healthy_probability: float = Field(..., ge=0.0, le=1.0)
+    unhealthy_probability: float = Field(..., ge=0.0, le=1.0)
+    probabilities: Dict[str, float]
 
 
 class BoundingBox(BaseModel):
@@ -51,6 +61,7 @@ class ImageInferenceResult(BaseModel):
     """Consolidated AI diagnostic output for a single oral screening photograph."""
 
     screening_image_id: uuid.UUID
+    screening: Optional[ScreeningDecisionResult] = None
     classification: Optional[ClassificationResult] = None
     detections: List[DetectionItem] = Field(default_factory=list)
     inference_duration_ms: Optional[int] = None

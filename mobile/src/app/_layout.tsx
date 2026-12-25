@@ -17,6 +17,7 @@ function Navigator() {
     <Stack.Protected guard={!profile}>
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="register" options={{ headerShown: false }} />
+      <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
     </Stack.Protected>
     <Stack.Protected guard={Boolean(profile)}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

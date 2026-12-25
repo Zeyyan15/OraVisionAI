@@ -191,6 +191,9 @@ export function useDentist() {
     submittingVerification,
     fetchVerification,
     submitVerification,
+    refreshVerification: async () => {
+      await Promise.all([fetchVerification(), fetchProfile()]);
+    },
 
     appointments,
     appointmentsLoading,

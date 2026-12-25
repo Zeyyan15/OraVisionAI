@@ -99,6 +99,8 @@ class DentistAssessmentResponse(BaseModel):
     clinical_observations: str
     diagnosis_notes: str
     treatment_recommendation: str
+    # What the patient wrote when asking for a review; not a clinical observation.
+    patient_request_note: Optional[str] = None
     referral_needed: bool
     referral_specialty: Optional[str] = None
     is_finalized: bool

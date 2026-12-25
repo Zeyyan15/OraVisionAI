@@ -16,6 +16,7 @@ idempotent caching, and strict patient ownership isolation.
 from __future__ import annotations
 
 import datetime
+import asyncio
 import io
 import logging
 import time
@@ -206,6 +207,45 @@ def find_target_conv_layer(model: Any, preferred_layer: Optional[str] = None) ->
     return None
 
 
+def build_activation_forward(model: Any, preferred_layer: Optional[str] = None) -> Tuple[Any, str]:
+    """
+    Returns (forward, layer_name), where forward(batch) gives (layer activations, predictions).
+
+    The trained classifier wraps EfficientNet as a nested model. A layer inside it cannot
+    be wired to the outer inputs, so the outer layers are replayed around the backbone.
+    """
+    import tensorflow as tf
+
+    containers = [(None, model)] + [
+        (index, layer) for index, layer in enumerate(model.layers) if getattr(layer, "layers", None)
+    ]
+    wanted = [preferred_layer, "block6a_expand_conv", "top_conv", "block7a_project_conv", "block5c_project_conv"]
+    for name in filter(None, wanted):
+        for index, container in containers:
+            if not any(layer.name == name for layer in container.layers):
+                continue
+            target = container.get_layer(name)
+            if index is None:
+                flat = tf.keras.Model(model.inputs, [target.output, model.output])
+                return (lambda batch: flat(batch, training=False)), name
+
+            backbone = tf.keras.Model(container.inputs, [target.output, container.outputs[0]])
+            before = [layer for layer in model.layers[:index] if not isinstance(layer, tf.keras.layers.InputLayer)]
+            after = model.layers[index + 1:]
+
+            def forward(batch, backbone=backbone, before=before, after=after):
+                for layer in before:
+                    batch = layer(batch, training=False)
+                activations, output = backbone(batch, training=False)
+                for layer in after:
+                    output = layer(output, training=False)
+                return activations, output
+
+            return forward, name
+
+    raise ValueError("No compatible convolutional target layer found in the classifier.")
+
+
 # =============================================================================
 # Core XAI Explanation Algorithms
 # =============================================================================
@@ -271,20 +311,12 @@ class XAIAlgorithms:
 
         import tensorflow as tf
 
-        resolved_layer = find_target_conv_layer(model, target_layer_name)
-        if not resolved_layer:
-            raise ValueError("No compatible convolutional target layer found for Grad-CAM.")
-
-        preprocessed = preprocess_image_for_efficientnet(image_bytes)
-
-        conv_layer = model.get_layer(resolved_layer)
-        grad_model = tf.keras.models.Model(
-            inputs=[model.inputs],
-            outputs=[conv_layer.output, model.output],
-        )
+        preprocessed = tf.convert_to_tensor(preprocess_image_for_efficientnet(image_bytes))
+        forward, resolved_layer = build_activation_forward(model, target_layer_name)
 
         with tf.GradientTape() as tape:
-            conv_outputs, predictions = grad_model(preprocessed)
+            tape.watch(preprocessed)  # records the pass even when the weights are frozen
+            conv_outputs, predictions = forward(preprocessed)
             loss = predictions[:, target_class_idx]
 
         grads = tape.gradient(loss, conv_outputs)
@@ -319,20 +351,12 @@ class XAIAlgorithms:
 
         import tensorflow as tf
 
-        resolved_layer = find_target_conv_layer(model, target_layer_name)
-        if not resolved_layer:
-            raise ValueError("No compatible convolutional target layer found for Grad-CAM++.")
-
-        preprocessed = preprocess_image_for_efficientnet(image_bytes)
-
-        conv_layer = model.get_layer(resolved_layer)
-        grad_model = tf.keras.models.Model(
-            inputs=[model.inputs],
-            outputs=[conv_layer.output, model.output],
-        )
+        preprocessed = tf.convert_to_tensor(preprocess_image_for_efficientnet(image_bytes))
+        forward, resolved_layer = build_activation_forward(model, target_layer_name)
 
         with tf.GradientTape() as tape:
-            conv_outputs, predictions = grad_model(preprocessed)
+            tape.watch(preprocessed)  # records the pass even when the weights are frozen
+            conv_outputs, predictions = forward(preprocessed)
             loss = predictions[:, target_class_idx]
 
         grads = tape.gradient(loss, conv_outputs)
@@ -364,20 +388,12 @@ class XAIAlgorithms:
 
         import tensorflow as tf
 
-        resolved_layer = find_target_conv_layer(model, target_layer_name)
-        if not resolved_layer:
-            raise ValueError("No compatible convolutional target layer found for LayerCAM.")
-
-        preprocessed = preprocess_image_for_efficientnet(image_bytes)
-
-        conv_layer = model.get_layer(resolved_layer)
-        grad_model = tf.keras.models.Model(
-            inputs=[model.inputs],
-            outputs=[conv_layer.output, model.output],
-        )
+        preprocessed = tf.convert_to_tensor(preprocess_image_for_efficientnet(image_bytes))
+        forward, resolved_layer = build_activation_forward(model, target_layer_name)
 
         with tf.GradientTape() as tape:
-            conv_outputs, predictions = grad_model(preprocessed)
+            tape.watch(preprocessed)  # records the pass even when the weights are frozen
+            conv_outputs, predictions = forward(preprocessed)
             loss = predictions[:, target_class_idx]
 
         grads = tape.gradient(loss, conv_outputs)
@@ -408,15 +424,9 @@ class XAIAlgorithms:
 
         import tensorflow as tf
 
-        resolved_layer = find_target_conv_layer(model, target_layer_name)
-        if not resolved_layer:
-            raise ValueError("No compatible convolutional target layer found for Score-CAM.")
-
         preprocessed = preprocess_image_for_efficientnet(image_bytes)
-
-        conv_layer = model.get_layer(resolved_layer)
-        feat_model = tf.keras.models.Model(inputs=[model.inputs], outputs=[conv_layer.output])
-        activations = feat_model(preprocessed)[0].numpy()
+        forward, resolved_layer = build_activation_forward(model, target_layer_name)
+        activations = forward(tf.convert_to_tensor(preprocessed))[0][0].numpy()
 
         num_channels = activations.shape[-1]
         variances = np.var(activations, axis=(0, 1))
@@ -433,7 +443,7 @@ class XAIAlgorithms:
             mask_arr = np.array(mask_resized, dtype=np.float32) / 255.0
             mask_batch = np.expand_dims(mask_arr, axis=(0, -1))
 
-            masked_input = preprocessed * mask_batch
+            masked_input = np.asarray(preprocessed) * mask_batch
             score_preds = model.predict(masked_input, verbose=0)
             score_val = float(score_preds[0, target_class_idx])
 
@@ -548,7 +558,8 @@ class XAIService:
 
             try:
                 if method == "occlusion_sensitivity":
-                    heatmap_2d = XAIAlgorithms.occlusion_sensitivity(
+                    heatmap_2d = await asyncio.to_thread(
+                        XAIAlgorithms.occlusion_sensitivity,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
@@ -556,28 +567,32 @@ class XAIService:
                         stride=settings.xai_occlusion_stride,
                     )
                 elif method == "grad_cam":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.grad_cam(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.grad_cam,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
                         target_layer_name=settings.xai_default_target_layer,
                     )
                 elif method == "grad_cam_plus_plus":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.grad_cam_plus_plus(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.grad_cam_plus_plus,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
                         target_layer_name=settings.xai_default_target_layer,
                     )
                 elif method == "layer_cam":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.layer_cam(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.layer_cam,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
                         target_layer_name=settings.xai_default_target_layer,
                     )
                 elif method == "score_cam":
-                    heatmap_2d, target_layer_used = XAIAlgorithms.score_cam(
+                    heatmap_2d, target_layer_used = await asyncio.to_thread(
+                        XAIAlgorithms.score_cam,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
@@ -585,7 +600,8 @@ class XAIService:
                         max_channels=settings.xai_scorecam_top_channels,
                     )
                 elif method == "integrated_gradients":
-                    heatmap_2d = XAIAlgorithms.integrated_gradients(
+                    heatmap_2d = await asyncio.to_thread(
+                        XAIAlgorithms.integrated_gradients,
                         model=model,
                         image_bytes=orig_bytes,
                         target_class_idx=target_class_idx,
@@ -598,7 +614,7 @@ class XAIService:
                 duration_ms = int((time.perf_counter() - start_time) * 1000)
 
                 # Render heatmap and blended overlay PNGs
-                heat_png, over_png = render_heatmap_and_overlay(heatmap_2d, orig_pil)
+                heat_png, over_png = await asyncio.to_thread(render_heatmap_and_overlay, heatmap_2d, orig_pil)
 
                 # Upload to Firebase Storage
                 heat_path = StorageService.upload_xai_artifact(
